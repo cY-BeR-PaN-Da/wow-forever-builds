@@ -262,7 +262,7 @@ button.spec .s{font:500 .72rem var(--font-mono);color:var(--muted)} button.spec 
 button.mini{all:unset;cursor:pointer;white-space:nowrap;font:600 .74rem var(--font-body);letter-spacing:.04em;padding:5px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent)}
 button.mini:hover{background:color-mix(in srgb,var(--accent) 15%,transparent)} button.mini:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .slot.addable{cursor:copy}
-.stat em{display:block}
+.stat em{display:block;min-height:1.1em}
 .stat.gear{display:flex;flex-direction:column;gap:6px;align-items:flex-start;justify-content:center}
 .stat.next b{font:600 1rem var(--font-body)} .stat.next .sk{font-size:1rem}
 .gearp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px;display:grid;gap:10px}
@@ -542,7 +542,7 @@ const BUILDS = {
 "paladin-retribution": {
   cls:"Paladin", name:"Retribution", split:"10 / 10 / 31", role:"Primary",
   lede:"Two-hander Retribution built around Forever's new Judgement (it no longer consumes the Seal), Holy Strike at 6, Seal of Command, Vengeance stacks and Unsealed Wrath as the 31-point burst. Unyielding Faith is skipped and the points go to damage (an Undead paladin has Will of the Forsaken for fears; any other race can swap Vindication for it). Paladins still have no interrupt and no slow, so Repentance, Hammer of Justice and Blessing of Freedom are the control kit.",
-  stats:[["+15%","Seal/Judgement dmg (Imp. Seals)"],["+6% / +6%","Crit (Conviction) / dmg (2H Spec)"],["3 stacks","Unsealed Wrath dump"],["6 s","Repentance"]],
+  stats:[["+15%","Seal/Judgement dmg (Imp. Seals)"],["+6% / +6%","Crit (Conviction) / dmg (2H Spec)"],["3 stacks","Unsealed Wrath dump"],["3.6 s","2H Mace (Seal of Command)"]],
   final:[["Holy (10)","Divine Strength 5, Improved Seals 5"],["Protection (10)","Divine Intellect 5, Precision 3, Guardian's Favor 2"],["Retribution (31)","Benediction 5, Improved Judgement 2, Conviction 3, Sanctified Judgement 1, Seal of Command 1, Vindication 3, Pursuit of Justice 2, Sacred Arbiter 1, Two-Handed Weapon Specialization 3, Repentance 1, Vengeance 3, Champion of the Light 5, Unsealed Wrath 1"]],
   path:[
    [10,14,"Benediction","5/5","−10% mana on instants (Judgement, Holy Strike, seals, blessings). Row 1 has only this or Deflection (parry); mana is the leveling limiter."],
@@ -567,7 +567,7 @@ const BUILDS = {
   rotation:[["PvP at 60","Seal of Command → Judgement on cooldown (8 s) → Holy Strike on cooldown → autos; Vengeance up from crits. When Unsealed Wrath shows 3 stacks: Hammer of Justice → swap to Seal of Righteousness → next hit releases the stacks → Judgement (doubled on the stunned target) → Hammer of Wrath under 20%. Repentance to stop a heal or reset position; Blessing of Freedom on yourself when snared; Divine Shield + bandage to reset."],
             ["Dungeons","Seal of Command, Judgement and Holy Strike on cooldown, Consecration on packs (first four targets take the real damage), Blessing of Kings on the group, Retribution Aura. Unsealed Wrath dumps on bosses only."],
             ["Leveling","Seal of Command from 20, Judgement every 8 s, Holy Strike, Pursuit of Justice speed. Mana is the limiter until Benediction + Sanctified Judgement; drink less by judging every seal."]],
-  notes:[["warn","Paladin is not in the DPS model yet, so this order comes from the talent arithmetic and your PvP-first priority. Unknowns from the dump: Seal of Command's proc rate, Holy Strike's base damage and cooldown, and whether Exorcism works on players; tell me the tooltips and I will put Paladin into the model."],
+  notes:[["warn","Retribution is modeled with assumptions where the dump has no number: Seal of Command 7 procs/min at 70% weapon damage, Holy Strike = 100% weapon + 40 Holy on a 6 s cooldown, Judgement of Command doubled on 30% of PvP judgements, Unsealed Wrath releasing 3 stored procs every ~9 s. Hammer of Wrath is not modeled. Send me the in-game tooltips for Seal of Command and Holy Strike and the numbers tighten up; the talent order does not depend on them."],
          ["good","Leveling-first swap is not possible early (row 3 needs 10 points before Seal of Command), so keep the order; the only free swap is Vindication ranks → Unyielding Faith for non-Undead."]]
 },
 "paladin-holy": {
@@ -984,7 +984,7 @@ function resolveBind(text, tag){
 function specAllows(specCol, tag){ if(!specCol || specCol==='all' || specCol==='spec') return true; return specCol.split(/[\/,\s]+/).some(w=>w===tag || w==='leveling'); }
 const RACE = {Hunter:"Skyborne: Wind Blessed +1% haste (applies to every build here), Elemental Insight +5% vs Elementals, Walk on Air, Skysight. No active damage racial, so the Berserking/Blood Fury lines in the burst macros simply do nothing.",
               Shaman:"Skyborne: Wind Blessed +1% haste, Elemental Insight +5% vs Elementals, Walk on Air, Skysight. No active damage racial; the racial lines in macros are inert.",
-              Paladin:"Race not modeled. If Undead: Will of the Forsaken replaces Unyielding Faith (the macro set includes it); other races keep the same path and should take Unyielding Faith over Vindication ranks."};
+              Paladin:"Race not modeled. Retribution damage is modeled with stated assumptions (see Rotation notes); Holy and Protection are not damage specs. If Undead: Will of the Forsaken replaces Unyielding Faith (the macro set includes it); other races keep the same path and should take Unyielding Faith over Vindication ranks."};
 /* Level at which a requirement becomes available in this build: a talent's first point, or the trainer level. */
 function talentFirstLevel(b, name){ const r=b.path.find(x=>x[2]===name); return r?r[0]:Infinity; }
 function isTalent(b, name){ return TREES[b.cls].some(t=>t.t.some(x=>x[0]===name)); }
@@ -1109,12 +1109,14 @@ function schoolOf(n){
 const GEAR0 = {
  Hunter:{rap:1400, intel:150, agi:300, crit:0.22, hit:0.06, bow_dps:76, bow_speed:2.9, melee_dps:60, melee_speed:2.9, mana:5000},
  Ele:{sp:250, intel:350, crit:0.14, hit:0.04, mana:6500},
- Enh:{ap:1000, intel:250, crit:0.18, hit:0.05, w_dps:60, w_speed:3.6, sp:120, mana:5500}
+ Enh:{ap:1000, intel:250, crit:0.18, hit:0.05, w_dps:60, w_speed:3.6, sp:120, mana:5500},
+ Ret:{ap:1050, intel:150, crit:0.15, hit:0.05, w_dps:62, w_speed:3.6, mana:4500}
 };
 const GEAR_FIELDS = {
  Hunter:[["rap","Ranged AP",1],["agi","Agility",1],["intel","Intellect",1],["crit","Ranged crit %",100],["hit","Hit %",100],["bow_dps","Ranged weapon DPS",1],["bow_speed","Ranged speed (s)",1],["melee_dps","Melee weapon DPS",1]],
  Ele:[["sp","Spell power",1],["intel","Intellect",1],["crit","Spell crit %",100],["hit","Spell hit %",100],["mana","Max mana",1]],
- Enh:[["ap","Attack power",1],["intel","Intellect",1],["crit","Melee crit %",100],["hit","Hit %",100],["w_dps","2H weapon DPS",1],["w_speed","2H speed (s)",1],["sp","Spell power",1],["mana","Max mana",1]]
+ Enh:[["ap","Attack power",1],["intel","Intellect",1],["crit","Melee crit %",100],["hit","Hit %",100],["w_dps","2H weapon DPS",1],["w_speed","2H speed (s)",1],["sp","Spell power",1],["mana","Max mana",1]],
+ Ret:[["ap","Attack power",1],["intel","Intellect",1],["crit","Melee crit %",100],["hit","Hit %",100],["w_dps","2H weapon DPS",1],["w_speed","2H speed (s)",1],["mana","Max mana",1]]
 };
 /* talent effects keyed by display name */
 const EFF = {
@@ -1123,6 +1125,9 @@ const EFF = {
  "Improved Tracking":{all_dmg:0.01},"Deflection":{parry:0.01},"Entrapment":{util:0.5},"Savage Strikes":{melee_crit:0.02},"Survivalist":{hp:0.02},"Improved Wing Clip":{util:0.5},"Clever Traps":{util:0.6,trap_dmg:0.15},"Surefooted":{hit:0.01,util:0.3},"Deterrence":{util:2.0},"Survival Tactics":{util:0.7},"Predator's Edge":{melee_critdmg:0.06,oh_dmg:0.10},"Counterattack":{util:1.2,counter:1},"Resourcefulness":{mana:0.05},"Expose Prey":{mongoose:0.05},"Survivalist's Discipline":{util:0.8},"Strider Kick":{strider:1,util:0.8},"Lightning Reflexes":{agi:0.03},"Lacerating Strikes":{lacerate:1},
  "Convection":{mana:0.02},"Concussion":{lb_dmg:0.01},"Elemental Devastation":{ed_crit:0.03},"Reverberation":{shock_cd:0.2},"Elemental Alacrity":{lb_cast:0.1667},"Call of Flame":{fire_dmg:0.05,fs_dur:3},"Elemental Focus":{clearcast:0.10},"Elemental Warding":{util:0.4},"Trial by Fire":{nova_dmg:0.10,nova_cd:2},"Eye of the Storm":{pushback:0.2333,util:0.4},"Earthbound":{util:2.5},"Elemental Reach":{util:0.5},"Call of Thunder":{lb_crit:0.05},"Lightning Overload":{overload:0.10},"Elemental Fury":{spell_critdmg:0.20},"Lightning Mastery":{lm:1},
  "Earth's Grasp":{util:0.15},"Thundering Strikes":{crit:0.01},"Ancestral Knowledge":{int:0.02},"Guardian Totems":{util:0.25},"Mental Dexterity":{ap_int:0.3333},"Improved Lightning Shield":{ls_dmg:0.05},"Elemental Weapons":{wf_bonus:0.1333},"Shamanistic Focus":{shock_mana:0.45},"Anticipation":{dodge:0.02},"Toughness":{hp:0.02},"Flurry":{flurry:0.06},"Stormstrike":{ss:1},"Improved Ghost Wolf":{util:1.2},"Spirit Weapons":{parry:0.05,util:0.3},"Mental Quickness":{sp_int:0.15},"Improved Stormstrike":{regen:0.25,ss_reset:0.5},"Maelstrom Weapon":{mw_ppm:1},"Rage of the Farseer":{rof:1},
+ "Benediction":{mana:0.02},"Improved Judgement":{judge_cd:1},"Conviction":{crit:0.02},"Sanctified Judgement":{mana:0.02},"Vindication":{util:0.5},"Unyielding Faith":{util:0.6},"Seal of Command":{soc:1},"Pursuit of Justice":{util:0.8},"Eye for an Eye":{util:0.1},"Sacred Arbiter":{hs_dmg:0.20},"Two-Handed Weapon Specialization":{twoh:0.02},"Turn Evil":{util:0.2},"Repentance":{util:3.0},"Vengeance":{veng:0.01},"Champion of the Light":{sp_int:0.12},"Unsealed Wrath":{uw:1},
+ "Divine Strength":{str:0.02},"Spiritual Focus":{},"Healing Light":{},"Reverence":{},"Improved Seals":{seal_dmg:0.03},"Purifying Power":{},"Divine Favor":{},"Illumination":{},"Holy Conduit":{cons_mana:0.2},"Divine Precision":{holy_hit:0.04},"Infusion of Light":{},"Oath of Light":{},"Consecrated Ground":{cons:0.05},"Holy Shock":{hshock:1},"Boundless Light":{},"Holy Power":{},"Light's Vigil":{},
+ "Divine Intellect":{int:0.02},"Redoubt":{},"Precision":{hit:0.01},"Guardian's Favor":{util:0.4},"Sacred Duty":{util:0.3},"Templar's Bulwark":{util:1.0},"Improved Hammer of Justice":{util:0.4},"Shield Specialization":{},"Swift Judgement":{sj:1},"Improved Righteous Fury":{},"Stoicism":{util:0.3},"Holy Shield":{},"Reckoning":{},"Iron Creed":{},"Shieldsworn":{},
  "Improved Healing Wave":{},"Tidal Focus":{hit:0.01},"Mindfulness":{regen:0.1667},"Natural Grace":{},"Totemic Focus":{mana:0.01},"Improved Reincarnation":{hp:0.02},"Ancestral Healing":{},"Healing Focus":{},"Water Shield":{regen:0.2},"Tidal Mastery":{},"Restorative Totems":{},"Mana Tide Totem":{regen:0.15,util:0.3},"Healing Way":{},"Nature's Swiftness":{util:2.0},"Purification":{},"Riptide":{util:0.8}
 };
 const AIMED_BONUS_60=300, MULTI_BONUS=150, SNIPER_BONUS=320, ARCANE=273, SERPENT=555/15, PET_BASE_DPS=55, HAWK_DPS=22;
@@ -1200,11 +1205,33 @@ function enhEval(points, gear, pvp, lvl){
   const ls=(80*f*(1+g('ls_dmg')))*(pvp?T/4:T/10)*0.5;
   return [(melee+spells+ls)/T, g('util')];
 }
+
+/* Retribution (ASSUMED where the dump has no number): Seal of Command 7 procs/min at 70% weapon damage + 20% spell power; Judgement of Command 68–73 (+0.43 sp), doubled on a stunned target (PvP: 30% of judgements); Holy Strike = 100% weapon + 40 Holy, 6 s cd; Consecration ~48 dps over 8 s in dungeons; Unsealed Wrath releases 3 stored procs every ~9 s of melee. Hammer of Wrath (execute) not modeled. */
+function retEval(points, gear, pvp, lvl){
+  let f; [gear,f]=lvlScale(gear,lvl); const e=fxOf(points); const g=k=>e[k]||0;
+  const intel=gear.intel*(1+g('int')); const sp=g('sp_int')*intel; const ap=gear.ap*(1+0.6*g('str'));
+  const crit=gear.crit+g('crit'); const hit=gear.hit+g('hit'); const miss=Math.max(0,0.09-hit); const T=pvp?15:45;
+  const speed=gear.w_speed; const wd=gear.w_dps*speed+ap/14*speed; const uptime=pvp?0.6:0.9; const swings=T/speed*uptime;
+  const mexp=d=>d*(1-miss)*(1+crit); const hexp=d=>d*(1-Math.max(0,0.04-g('holy_hit')))*(1+crit*0.5);
+  const sealMult=1+g('seal_dmg'); const soc=g('soc')&&lvl>=20;
+  const judgeCd=10-g('judge_cd'); const judgeN=lvl>=4?T/judgeCd*uptime*0.9+(g('sj')?T/60:0):0;
+  const hsN=lvl>=6?T/6*uptime:0; const hs=mexp(wd*(1+g('hs_dmg')))+hexp(40*f*(1+g('hs_dmg')));
+  const events=swings+judgeN+hsN; const vengUp=1-Math.pow(1-crit,Math.min(events,10)); const dmgMult=(1+g('twoh'))*(1+g('veng')*5*vengUp);
+  let melee=mexp(wd)*swings+hs*hsN;
+  let holy=0;
+  if(soc){ const procDmg=hexp(0.7*wd+0.2*sp)*sealMult; const procs=swings*(7*speed/60); holy+=procDmg*procs;
+    const jd=hexp((70*f+0.43*sp)*(pvp?1.3:1))*sealMult; holy+=jd*judgeN;
+    if(g('uw')) holy+=procDmg*3*(T/9)*uptime*0.7; }
+  else { holy+=hexp(60*f+0.1*sp)*sealMult*swings*(1-miss); holy+=hexp(90*f+0.5*sp)*sealMult*judgeN; }
+  if(!pvp&&lvl>=20) holy+=48*f*(1+g('cons'))*T*0.8;
+  if(g('hshock')) holy+=hexp(134*f+0.43*sp)*(T/10)*(pvp?1:0.5);
+  return [(melee*dmgMult+holy*dmgMult)/T, g('util')];
+}
 /* Which evaluator and gear set a build (recommended or custom) uses. */
-function gearKey(cls, points){ if(cls==='Hunter') return 'Hunter'; if(cls==='Shaman'){ let en=0,el=0; for(const k in points){ const t=talentOf('Shaman',k); if(!t) continue; if(t.tree==='Enhancement') en+=points[k]; else if(t.tree==='Elemental') el+=points[k]; } return en>el?'Enh':'Ele'; } return null; }
+function gearKey(cls, points){ if(cls==='Hunter') return 'Hunter'; if(cls==='Paladin'){ let re=0,o=0; for(const k in points){ const t=talentOf('Paladin',k); if(!t) continue; if(t.tree==='Retribution') re+=points[k]; else o+=points[k]; } return re>=o?'Ret':null; } if(cls==='Shaman'){ let en=0,el=0; for(const k in points){ const t=talentOf('Shaman',k); if(!t) continue; if(t.tree==='Enhancement') en+=points[k]; else if(t.tree==='Elemental') el+=points[k]; } return en>el?'Enh':'Ele'; } return null; }
 let gearOverride = {};   // gearKey -> level-60-equivalent gear
 function gearFor(key){ return gearOverride[key] || GEAR0[key]; }
-function evalBuild(cls, points, lvl, pvp){ const key=gearKey(cls,points); if(!key) return null; const gear=gearFor(key); const fn=key==='Hunter'?hunterEval:key==='Enh'?enhEval:eleEval; return fn(points, gear, pvp, lvl); }
+function evalBuild(cls, points, lvl, pvp){ const key=gearKey(cls,points); if(!key) return null; const gear=gearFor(key); const fn=key==='Hunter'?hunterEval:key==='Enh'?enhEval:key==='Ret'?retEval:eleEval; return fn(points, gear, pvp, lvl); }
 function scoreOf(cls, points, lvl){ const a=evalBuild(cls,points,lvl,true), b=evalBuild(cls,points,lvl,false); if(!a) return null; const w=0.15+(0.55-0.15)*Math.max(0,lvl-40)/20, uw=UTIL_W*Math.max(0,lvl-35)/25; return {score:w*(a[0]+uw*a[1])+(1-w)*b[0], pvp:a[0], pve:b[0], util:a[1]}; }
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1328,7 +1355,7 @@ function builderBar(id){
   const sc=scoreOf(b.cls,pts,level), rs=scoreOf(b.cls,rec,level);
   return `<div class="bbar">
     <div class="bl"><b>${tot}</b><span>/ ${cap} points at ${level}</span> <span class="split">${split}</span></div>
-    ${sc?`<div class="bl"><span class="muted">Published build → yours:</span> PvP ${Math.round(rs.pvp)} → <b>${Math.round(sc.pvp)}</b> <em class="${sc.pvp>=rs.pvp?'up':'down'}">${sc.pvp>=rs.pvp?'+':''}${Math.round(sc.pvp-rs.pvp)}</em> · ${level<55?'leveling':'dungeon'} ${Math.round(rs.pve)} → <b>${Math.round(sc.pve)}</b> <em class="${sc.pve>=rs.pve?'up':'down'}">${sc.pve>=rs.pve?'+':''}${Math.round(sc.pve-rs.pve)}</em> · control ${rs.util.toFixed(1)} → <b>${sc.util.toFixed(1)}</b></div>`:`<div class="bl muted">No DPS model for ${esc(b.cls)} yet: changes are recorded, numbers are not.</div>`}
+    ${sc?`<div class="bl"><span class="muted">Published build → yours:</span> PvP ${Math.round(rs.pvp)} → <b>${Math.round(sc.pvp)}</b> <em class="${sc.pvp>=rs.pvp?'up':'down'}">${sc.pvp>=rs.pvp?'+':''}${Math.round(sc.pvp-rs.pvp)}</em> · ${level<55?'leveling':'dungeon'} ${Math.round(rs.pve)} → <b>${Math.round(sc.pve)}</b> <em class="${sc.pve>=rs.pve?'up':'down'}">${sc.pve>=rs.pve?'+':''}${Math.round(sc.pve-rs.pve)}</em> · control ${rs.util.toFixed(1)} → <b>${sc.util.toFixed(1)}</b></div>`:`<div class="bl muted">${/Holy|Restoration/.test(b.name)?'Healing':'Tanking'} is not simulated: changes are recorded, numbers are not.</div>`}
     <div class="bl acts"><button type="button" class="mini ${removeMode?'danger':''}" data-act="remove" aria-pressed="${removeMode}">${removeMode?'Removing points: tap a slot':'Remove mode'}</button><button type="button" class="mini" data-act="load">Load path @${level}</button><button type="button" class="mini" data-act="clear">Clear</button><button type="button" class="mini" data-act="copy">Copy code</button><button type="button" class="mini" data-act="paste">Load code</button><button type="button" class="mini" data-act="suggest">Suggest this build</button></div>
     <div class="bl hint">Tap or click a slot to add a point; right-click, Shift-click or "Remove mode" to take one back. Rules: 5 points per row, prerequisites, ${cap} points at this level.</div>
     <div class="bl diff muted">${diffs.length?`${diffs.length} point${diffs.length>1?'s':''} differ from the recommended path at ${level} (listed under the trees).`:(tot?`Identical to the recommended path at ${level}.`:'No points placed yet.')}</div>
@@ -1351,7 +1378,8 @@ function wireBuilder(id){
 const WEAPONS = {
  Hunter:[["Bow","bow",2.9,"Elf/Troll bow skill racials do not exist in Forever; pick by the best item you own."],["Gun","gun",2.8,"Same model; guns tend to be slightly faster, so Aimed/Sniper bonuses matter a little less."],["Crossbow","xbow",3.0,"Slowest: biggest Aimed Shot and Sniper Shot hits per shot."]],
  Enh:[["2H Mace","mace",3.6,"Rage of the Storm (quest) is 3.6 s: the Windfury/Maelstrom sweet spot."],["2H Axe","axe",3.5,"Nearly identical; take whichever has more DPS."],["Staff","staff",3.2,"Faster swings: more Maelstrom procs, smaller Windfury hits; usually a loss unless much higher DPS."],["Polearm","polearm",3.4,"Rare for shamans; model as a 3.4 s 2H."]],
- Ele:[["1H + shield","sh",2.0,"Stats only: the model uses spell power, Intellect, crit, hit, mana."],["Staff","staff",3.0,"Stats only; a staff competes on total spell power + Int vs mace + off-hand."]]
+ Ele:[["1H + shield","sh",2.0,"Stats only: the model uses spell power, Intellect, crit, hit, mana."],["Staff","staff",3.0,"Stats only; a staff competes on total spell power + Int vs mace + off-hand."]],
+ Ret:[["2H Mace","mace",3.6,"Slow is king: Seal of Command procs per minute are fixed, so each proc carries a full slow-weapon hit."],["2H Sword","sword",3.4,"Fine if its DPS is higher; slightly smaller procs."],["2H Axe","axe",3.5,"Same rule: take the slowest with the highest DPS."],["Polearm","polearm",3.4,"Rare for paladins; modeled as a 3.4 s 2H."]]
 };
 let weaponChoice = {}; try{ weaponChoice = JSON.parse(localStorage.getItem('fb-weapon')||'{}'); }catch(e){}
 try{ gearOverride = JSON.parse(localStorage.getItem('fb-gear')||'{}'); }catch(e){}
@@ -1383,7 +1411,7 @@ function wireGearBtn(id){
 /* ================= COMPARISON CHART ================= */
 function chartHTML(cls){
   const ids=Object.keys(BUILDS).filter(k=>BUILDS[k].cls===cls && scoreOf(cls,pointsAt(BUILDS[k],60),60));
-  if(!ids.length) return `<p class="lede">No DPS model for ${esc(cls)} yet.</p>`;
+  if(!ids.length) return `<p class="lede">No damage spec of ${esc(cls)} is modeled.</p>`;
   const series=ids.map(id=>{ const b=BUILDS[id]; const pv=[],pe=[]; for(let L=10;L<=60;L++){ const s=scoreOf(cls,pointsAt(b,L),L); pv.push(s.pvp); pe.push(s.pve); } return {id,name:b.name,pv,pe}; });
   const cu=current && BUILDS[current].cls===cls && Object.keys(customFor(current)).length ? (()=>{ const pv=[],pe=[]; for(let L=10;L<=60;L++){ const s=scoreOf(cls,customFor(current),L)||{pvp:0,pve:0}; pv.push(s.pvp); pe.push(s.pve); } return {name:'Your build ('+BUILDS[current].name+', fixed points)',pv,pe}; })() : null;
   const all=[...series, ...(cu?[cu]:[])];
@@ -1557,7 +1585,7 @@ function renderPanel(id, fromSlider){
   if(tab==='gear'){ p.innerHTML=gearTab(id); wireGearBtn(id); return; }
   if(tab==='levelup'){ p.innerHTML=levelUpHTML(id); return; }
   if(tab==='compare'){
-    p.innerHTML = `<h2 class="sec">${esc(b.cls)} specs by level</h2><p class="lede">Every spec's recommended path, computed by the model at each level with ${gearOverride[gearKey(b.cls,pointsAt(b,level))]?'your':'the assumed'} gear. If you have a custom build on the Talent builder, it is drawn as the extra line.</p>${chartHTML(b.cls)}`;
+    p.innerHTML = `<h2 class="sec">${esc(b.cls)} specs by level</h2><p class="lede">Damage specs of ${esc(b.cls)} on their recommended paths, computed by the model at each level with ${gearOverride[gearKey(b.cls,pointsAt(b,level))]?'your':'the assumed'} gear. A custom build from the Talent builder is drawn as an extra line.${b.cls==='Paladin'?' Holy heals and Protection tanks, so only Retribution is ranked on damage.':b.cls==='Shaman'?' Restoration heals, so it is not on the chart.':''}</p>${chartHTML(b.cls)}`;
     return;
   }
   if(tab==='macros'){
@@ -1729,13 +1757,13 @@ function statsHTML(id, lvl){
   const b = BUILDS[id];
   const rec = pointsAt(b,lvl), r = scoreOf(b.cls, rec, lvl);
   const spent = totalPoints(rec);
-  if(!r) return `<div class="stat"><b>${spent}</b><span>Talent points at ${lvl}</span></div>${b.stats.slice(0,2).map(([n,l])=>`<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('')}${nextTile(b,lvl)}<div class="stat gear"><span class="muted">Not in the DPS model yet (${esc(b.cls==='Paladin'?'paladin numbers missing from the dump':'healing is not simulated')})</span></div>`;
+  if(!r) return `<div class="stat"><b>${spent}</b><span>Talent points at ${lvl}</span></div>${b.stats.slice(0,2).map(([n,l])=>`<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('')}${nextTile(b,lvl)}<div class="stat gear"><span class="muted">${esc(/Holy|Restoration/.test(b.name)?'Healer: throughput is not simulated':'Tank: threat and mitigation are not simulated')}</span></div>`;
   const susLabel = lvl < 55 ? `Leveling DPS @${lvl} (mana-limited)` : `Dungeon DPS @${lvl}`;
   const cu = customFor(id), hasCustom = Object.keys(cu).length>0, c = hasCustom ? scoreOf(b.cls, cu, lvl) : null;
-  const delta = (a,bv)=>{ const d=Math.round(a-bv); return `<em class="${d>=0?'up':'down'}">${d>=0?'+':''}${d} yours</em>`; };
-  return `<div class="stat"><b>${Math.round(r.pvp)}</b><span>PvP burst DPS @${lvl}</span>${c?delta(c.pvp,r.pvp):''}</div>
-          <div class="stat"><b>${Math.round(r.pve)}</b><span>${susLabel}</span>${c?delta(c.pve,r.pve):''}</div>
-          <div class="stat"><b>${r.util.toFixed(1)}</b><span>PvP control @${lvl}${lvl<35?' (counted from 35)':''}</span>${c?delta(c.util,r.util):''}</div>
+  const delta = (a,bv)=>{ if(!c) return '<em></em>'; const d=Math.round(a-bv); return `<em class="${d>=0?'up':'down'}">${d>=0?'+':''}${d} yours</em>`; };
+  return `<div class="stat"><b>${Math.round(r.pvp)}</b><span>PvP burst DPS @${lvl}</span>${delta(c&&c.pvp,r.pvp)}</div>
+          <div class="stat"><b>${Math.round(r.pve)}</b><span>${susLabel}</span>${delta(c&&c.pve,r.pve)}</div>
+          <div class="stat"><b>${r.util.toFixed(1)}</b><span>PvP control @${lvl}${lvl<35?' (counted from 35)':''}</span>${delta(c&&c.util,r.util)}</div>
           ${nextTile(b,lvl)}
           <div class="stat gear"><button type="button" class="mini" id="gearBtn">${gearOverride[gearKey(b.cls,rec)]?'Gear: yours':'Gear: assumed pre-raid'}</button><span>${weaponLabel(gearKey(b.cls,rec))} · ${spent}/51 points</span></div>`;
 }
