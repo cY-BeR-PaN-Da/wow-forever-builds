@@ -289,6 +289,13 @@ td.chk{white-space:nowrap} td.chk input{margin:0 1px;accent-color:var(--accent)}
 button.mini.primary{background:var(--accent);color:var(--accent-ink)}
 .mbtns{display:flex;gap:6px}
 .macro pre[contenteditable]{outline:none;border-style:dashed} .macro pre[contenteditable]:focus{border-color:var(--accent);border-style:solid}
+.bbar .log ol{margin:4px 0 0;padding-left:0;list-style:none;display:grid;gap:4px;width:100%}
+.bbar .log li{font-size:.9rem} .chg{display:inline-block;font:700 .72rem var(--font-mono);padding:1px 6px;border-radius:4px;border:1px solid currentColor;margin-right:4px} .chg.up{color:var(--good)} .chg.down{color:#ff7b7b}
+.bbar .log b{font-size:.95rem}
+ol.prio{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px;max-width:70ch}
+ol.prio li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+ol.prio .n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 .72rem var(--font-mono);background:var(--accent);color:var(--accent-ink)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}
 @media (max-width:640px){
   table.keys,table.keys tbody,table.keys tr,table.keys td{display:block;width:auto}
   table.keys thead{display:none}
@@ -1275,11 +1282,21 @@ function legalBuild(cls, pts){
 function canRemove(cls, pts, name){ if(!(pts[name]>0)) return false; const n={...pts}; n[name]--; if(!n[name]) delete n[name]; return legalBuild(cls,n); }
 function buildCode(cls, pts){ return TREES[cls].map(tr=>tr.t.map(t=>pts[t[0]]||0).join('')).join('-'); }
 function parseCode(cls, code){ const parts=code.trim().split('-'); if(parts.length!==TREES[cls].length) return null; const pts={}; TREES[cls].forEach((tr,i)=>{ const s=parts[i]||''; tr.t.forEach((t,j)=>{ const v=parseInt(s[j]||'0'); if(v>0) pts[t[0]]=Math.min(v,t[3]); }); }); return legalBuild(cls,pts)?pts:null; }
+let changeLog = {};
 function builderClick(id, name, remove){
-  const b=BUILDS[id]; const pts={...customFor(id)};
+  const b=BUILDS[id]; const pts={...customFor(id)}; const before=scoreOf(b.cls,pts,level);
   if(remove){ if(!canRemove(b.cls,pts,name)) return flash('That point holds up a higher row or a prerequisite.'); pts[name]--; if(!pts[name]) delete pts[name]; }
   else { if(!canAdd(b.cls,pts,name,level)) return flash(totalPoints(pts)>=Math.min(51,level-9)?`No points left at level ${level} (${Math.min(51,level-9)} available).`:'Row or prerequisite not met yet.'); pts[name]=(pts[name]||0)+1; }
-  customBuilds[id]=pts; saveCustom(); refreshBuilder(id);
+  customBuilds[id]=pts; saveCustom();
+  const after=scoreOf(b.cls,pts,level);
+  (changeLog[id] ||= []).unshift({name, d:remove?-1:+1, rank:pts[name]||0, max:ALL_TALENTS[name].max, before, after, lvl:level});
+  changeLog[id]=changeLog[id].slice(0,8);
+  refreshBuilder(id);
+}
+function changeLogHTML(id){
+  const log=changeLog[id]||[]; if(!log.length) return '';
+  const f=(a,b)=>{ if(!a||!b) return ''; const d=Math.round(b-a); return `${Math.round(a)} → <b>${Math.round(b)}</b> <em class="${d>=0?'up':'down'}">${d>=0?'+':''}${d}</em>`; };
+  return `<div class="bl log"><span class="muted">Last changes (was → became):</span><ol>${log.map(c=>`<li><span class="chg ${c.d>0?'up':'down'}">${c.d>0?'+1':'−1'}</span> ${chip(c.name)} <span class="muted">${c.rank}/${c.max}</span>${c.before?` · PvP ${f(c.before.pvp,c.after.pvp)} · ${c.lvl<55?'lvl':'dng'} ${f(c.before.pve,c.after.pve)}`:''}</li>`).join('')}</ol></div>`;
 }
 function refreshBuilder(id){ refreshTrees(id); const bb=document.querySelector('.bbar'); if(bb){ bb.outerHTML=builderBar(id); wireBuilder(id); } document.getElementById('stats').innerHTML=statsHTML(id,level); wireGearBtn(id); }
 let flashTimer=null; function flash(msg){ const f=document.getElementById('flash'); if(!f) return; f.textContent=msg; f.hidden=false; clearTimeout(flashTimer); flashTimer=setTimeout(()=>f.hidden=true,2200); }
@@ -1290,10 +1307,11 @@ function builderBar(id){
   const sc=scoreOf(b.cls,pts,level), rs=scoreOf(b.cls,rec,level);
   return `<div class="bbar">
     <div class="bl"><b>${tot}</b><span>/ ${cap} points at ${level}</span> <span class="split">${split}</span></div>
-    ${sc?`<div class="bl"><b>${Math.round(sc.pvp)}</b><span>PvP</span> <b>${Math.round(sc.pve)}</b><span>${level<55?'lvl':'dng'}</span> <span class="muted">path: ${Math.round(rs.pvp)} / ${Math.round(rs.pve)}</span></div>`:`<div class="bl muted">No DPS model for ${esc(b.cls)} yet</div>`}
+    ${sc?`<div class="bl"><span class="muted">Published build → yours:</span> PvP ${Math.round(rs.pvp)} → <b>${Math.round(sc.pvp)}</b> <em class="${sc.pvp>=rs.pvp?'up':'down'}">${sc.pvp>=rs.pvp?'+':''}${Math.round(sc.pvp-rs.pvp)}</em> · ${level<55?'leveling':'dungeon'} ${Math.round(rs.pve)} → <b>${Math.round(sc.pve)}</b> <em class="${sc.pve>=rs.pve?'up':'down'}">${sc.pve>=rs.pve?'+':''}${Math.round(sc.pve-rs.pve)}</em> · control ${rs.util.toFixed(1)} → <b>${sc.util.toFixed(1)}</b></div>`:`<div class="bl muted">No DPS model for ${esc(b.cls)} yet: changes are recorded, numbers are not.</div>`}
     <div class="bl acts"><button type="button" class="mini" data-act="load">Load path @${level}</button><button type="button" class="mini" data-act="clear">Clear</button><button type="button" class="mini" data-act="copy">Copy code</button><button type="button" class="mini" data-act="paste">Load code</button><button type="button" class="mini" data-act="suggest">Suggest this build</button></div>
     <div class="bl hint">Left-click a slot to add a point, right-click or Shift-click to remove. Rules: 5 points per row, prerequisites, ${cap} points at this level.</div>
     ${diffs.length?`<div class="bl diff"><span class="muted">vs recommended at ${level}:</span> ${diffs.join(' ')}</div>`:(tot?`<div class="bl diff muted">Identical to the recommended path at ${level}.</div>`:'')}
+    ${changeLogHTML(id)}
     <div class="bl" id="codebox" hidden><input type="text" id="codein" placeholder="paste a build code" aria-label="build code"><button type="button" class="mini" data-act="apply">Apply</button></div>
   </div>`;
 }
@@ -1331,15 +1349,15 @@ function gearPanel(id){
 }
 function wireGearBtn(id){
   const btn=document.getElementById('gearBtn'); if(!btn) return;
-  btn.onclick=()=>{ const p=document.getElementById('gearp'); if(p) p.hidden=!p.hidden; };
+  btn.onclick=()=>{ tab='gear'; document.querySelectorAll('.tabs .tab').forEach(x=>x.setAttribute('aria-selected', x.dataset.tab==='gear')); renderPanel(id,false); };
   const b=BUILDS[id], key=gearKey(b.cls, pointsAt(b,level)); if(!key) return;
   const panel=document.getElementById('gearp'); if(!panel) return;
   const sel=document.getElementById('wepsel'); sel.onchange=()=>{ const w=WEAPONS[key].find(x=>x[1]===sel.value); document.getElementById('wepnote').textContent=w[3]; const sp=panel.querySelector('input[data-k="bow_speed"],input[data-k="w_speed"]'); if(sp) sp.value=w[2]; };
   document.getElementById('gearApply').onclick=()=>{ const g={...GEAR0[key]}; const [,f]=lvlScale(g,level);
     panel.querySelectorAll('input[data-k]').forEach(inp=>{ const k=inp.dataset.k, mul=+inp.dataset.mul, v=parseFloat(inp.value); if(isNaN(v)) return; const scale=(k==='crit'||k==='hit')?(0.5+0.5*f):f; g[k]=(v/mul)/scale; });
     gearOverride[key]=g; weaponChoice[key]=sel.value; try{localStorage.setItem('fb-gear',JSON.stringify(gearOverride));localStorage.setItem('fb-weapon',JSON.stringify(weaponChoice));}catch(e){}
-    document.getElementById('stats').innerHTML=statsHTML(id,level); renderPanel(id,false); wireGearBtn(id); flash('Gear applied; DPS, trees and chart now use your stats.'); };
-  document.getElementById('gearReset').onclick=()=>{ delete gearOverride[key]; delete weaponChoice[key]; try{localStorage.setItem('fb-gear',JSON.stringify(gearOverride));localStorage.setItem('fb-weapon',JSON.stringify(weaponChoice));}catch(e){} document.getElementById('stats').innerHTML=statsHTML(id,level); renderPanel(id,false); wireGearBtn(id); };
+    document.getElementById('stats').innerHTML=statsHTML(id,level); renderPanel(id,false); flash('Gear applied; DPS, trees and chart now use your stats.'); };
+  document.getElementById('gearReset').onclick=()=>{ delete gearOverride[key]; delete weaponChoice[key]; try{localStorage.setItem('fb-gear',JSON.stringify(gearOverride));localStorage.setItem('fb-weapon',JSON.stringify(weaponChoice));}catch(e){} document.getElementById('stats').innerHTML=statsHTML(id,level); renderPanel(id,false); };
 }
 /* ================= COMPARISON CHART ================= */
 function chartHTML(cls){
@@ -1410,8 +1428,36 @@ function suggestBuild(){ const b=BUILDS[current]; const code=`${current}:${build
   const fab=document.createElement('button'); fab.type='button'; fab.id='fab'; fab.textContent='Suggest a change'; fab.addEventListener('click',()=>openSuggest()); document.body.appendChild(fab);
 })();
 
+
+const STATPRIO = {
+ "hunter-survival":["Hit to 9% (every miss is a lost Mongoose proc and a lost bleed)","Agility (RAP + crit + dodge; Lightning Reflexes multiplies it)","Ranged AP","Crit (Predator's Edge makes melee crits 180%)","Stamina for PvP","Weapon: slowest 2.9–3.0 s ranged; two fast 1H melee weapons (off-hand +50% from Predator's Edge)"],
+ "hunter-marksmanship":["Hit to 9%","Ranged AP","Crit (Mortal Shots: 180% ranged crits)","Agility","Intellect (Careful Aim: 100% Int → AP)","Weapon: slowest ranged you can find (Aimed/Sniper bonuses are per shot)"],
+ "hunter-beastmastery":["Ranged AP (pet takes 10% of it)","Crit (pet inherits 100% of your crit → Frenzy)","Hit to 9%","Agility","Stamina (pet gets 2 HP per Stamina)","Weapon: any speed; the pet does not care"],
+ "shaman-elemental":["Spell hit to 4% in PvP, towards 16% for bosses (Tidal Focus gives 5%)","Spell power (LB 0.857, CL 0.714 coefficient)","Spell crit (Elemental Fury: 200% crits)","Intellect (crit + mana + Forever Int scaling)","Mp5 / Spirit for dungeons before 55","Weapon: whatever has the most spell power + Int; 1H+shield vs staff is a stat contest"],
+ "shaman-enhancement":["Hit to 9%","Attack power / Strength (Windfury extra attacks scale with it)","Crit (Flurry uptime)","Intellect (Mental Dexterity 100% Int → AP, Mental Quickness → spell power)","Agility","Weapon: slow 2H, 3.5–3.6 s; Enhancement is 2H-only in Forever"],
+ "shaman-restoration":["Intellect (mana, crit → Water Shield and Illumination-style refunds)","Mp5","Healing power","Spell crit (Tidal Mastery, Ancestral Healing procs)","Stamina for PvP","Weapon: healing power + Int; shield for PvP"],
+ "paladin-retribution":["Hit to 9%","Strength / Attack power (Seal of Command 70% weapon damage)","Crit (Vengeance stacks, Conviction)","Intellect (Champion of the Light: 60% Int → spell damage)","Stamina for PvP","Weapon: slowest 2H you can get; Seal of Command procs are per hit, damage per proc is weapon damage"],
+ "paladin-holy":["Intellect (mana, crit, Illumination)","Healing power","Spell crit (Holy Power, Infusion of Light, Illumination)","Mp5","Stamina for PvP","Weapon: healing + Int, shield in PvP"],
+ "paladin-protection":["Defense towards 440 (Anticipation gives 20)","Stamina","Block value / block rating (Holy Shield, Shield Specialization mana)","Hit to 9% for threat","Strength / Spell power (Holy Strike, Consecration threat)","Weapon: fast 1H + the biggest shield; Shieldsworn makes the shield a weapon"]
+};
+function gearTab(id){
+  const b=BUILDS[id], key=gearKey(b.cls, pointsAt(b,level));
+  const prio=STATPRIO[id]||[];
+  let model='';
+  if(key){ const g=gearFor(key); const [gl,f]=lvlScale(g,level); const ov=!!gearOverride[key];
+    model=`<h3 class="sub">${ov?'Your stats':'Assumed stats'} the model uses at level ${level}</h3>
+      <div class="gstats">${GEAR_FIELDS[key].map(([k,label,mul])=>`<div class="stat"><b>${Math.round(gl[k]*mul*10)/10}${mul===100?'%':''}</b><span>${esc(label)}</span></div>`).join('')}<div class="stat"><b>${esc(weaponLabel(key))}</b><span>Weapon type</span></div></div>
+      <p class="muted">${ov?'Entered by you; scaled to other levels by the same curve the model uses. Reset below to return to the assumed set.':'Pre-raid PvP set at 60 scaled down to this level (stats × '+f.toFixed(2)+', crit/hit × '+(0.5+0.5*f).toFixed(2)+'). Enter your real character sheet below to replace it.'}</p>
+      ${gearPanel(id).replace(' hidden','')}`;
+  } else model=`<p class="lede">${esc(b.cls)} ${esc(b.name)} is not in the DPS model, so there are no gear inputs yet; the priorities below come from the talent arithmetic.</p>`;
+  return `<h2 class="sec">${esc(b.name)} gear</h2>
+    <h3 class="sub">Stat priority</h3><ol class="prio">${prio.map((s,i)=>`<li><span class="n">${i+1}</span>${sk(s)}</li>`).join('')}</ol>
+    ${model}
+    <div class="note"><div class="nh">Coming next</div><p>Best-in-slot items per level bracket (10–19 … 60 pre-raid) for the chosen weapon type. Not on the page yet: it needs a pass over Forever's item pool, and items will be marked where their presence in Forever is unverified.</p></div>`;
+}
+
 let tab = 'talents';
-const TABS=[['talents','Talents'],['compare','Compare'],['buffs','Buffs'],['macros','Macros'],['binds','Keybinds'],['opener','Opener'],['rotation','Rotation'],['tree60','Tree at 60']];
+const TABS=[['talents','Talents'],['gear','Gear'],['compare','Compare'],['buffs','Buffs'],['macros','Macros'],['binds','Keybinds'],['opener','Opener'],['rotation','Rotation'],['tree60','Tree at 60']];
 function render(id){
   const b = BUILDS[id]; if(!b) return;
   current = id; selectedNode = null;
@@ -1429,7 +1475,6 @@ function render(id){
       <span class="hint">Everything on this page follows the slider: DPS, the talent trees, which macros and binds you can already use, and which opener steps are live.</span>
       <button type="button" class="mini" id="linkBtn">Copy link to this spec + level</button>
     </div>
-    ${gearPanel(id)}
     <div class="flash" id="flash" hidden></div>
     <div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" class="tab" data-tab="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</div>
     <div id="panel"></div>
@@ -1460,6 +1505,7 @@ function renderPanel(id, fromSlider){
     p.querySelectorAll('input.buy').forEach(cb=>cb.addEventListener('change',()=>{ toggleBought(id, cb.dataset.key); const pr=document.querySelector('.progress'); if(pr) pr.outerHTML=progressHTML(id); }));
     return;
   }
+  if(tab==='gear'){ p.innerHTML=gearTab(id); wireGearBtn(id); return; }
   if(tab==='compare'){
     p.innerHTML = `<h2 class="sec">${esc(b.cls)} specs by level</h2><p class="lede">Every spec's recommended path, computed by the model at each level with ${gearOverride[gearKey(b.cls,pointsAt(b,level))]?'your':'the assumed'} gear. If you have a custom build on the Talent builder, it is drawn as the extra line.</p>${chartHTML(b.cls)}`;
     return;
