@@ -733,7 +733,11 @@ const HUNTER_MACROS = [
  ["Burst","#showtooltip Rapid Fire\n/use 13\n/use 14\n/cast Rapid Fire\n/cast Berserking\n/cast Blood Fury\n/cast Bestial Wrath","Trinkets, Rapid Fire, racial and (BM) Bestial Wrath on one key. Lines for abilities you do not have are ignored."],
  ["Aspect toggle","#showtooltip\n/cast [mod:shift] Aspect of the Cheetah; [mod:ctrl] Aspect of the Monkey; Aspect of the Hawk","Hawk by default (Deadly Aspects), Monkey on ctrl for melee defence, Cheetah on shift to travel."],
  ["Mend Pet / Revive","#showtooltip\n/cast [@pet,dead] Revive Pet; [@pet,exists] Mend Pet","Leveling: one key for both pet states."],
- ["Stop cast → Arcane","#showtooltip Arcane Shot\n/stopcasting\n/cast Arcane Shot","Cancel an Aimed Shot that is about to be wasted and fire the instant instead."]
+ ["Stop cast → Arcane","#showtooltip Arcane Shot\n/stopcasting\n/cast Arcane Shot","Cancel an Aimed Shot that is about to be wasted and fire the instant instead."],
+ ["Trap selector","#showtooltip\n/cast [mod:shift] Frost Trap; [mod:ctrl] Explosive Trap; [mod:alt] Immolation Trap; Freezing Trap","One key for every trap: plain = Freezing, Shift = Frost (Entrapment root), Ctrl = Explosive, Alt = Immolation. Traps drop at your feet, share one 30 s cooldown, and can be placed in combat in Forever. Lines for traps you have not trained yet are ignored."],
+ ["Wing Clip → trap","#showtooltip Wing Clip\n/castsequence reset=8 Wing Clip, Frost Trap","Snare them, drop the Frost Trap under both of you, walk out: the Entrapment root fires when they follow. Two presses."],
+ ["Feign Death → Freezing Trap","#showtooltip Feign Death\n/castsequence reset=30 Feign Death, Freezing Trap","PvP reset: drop combat, trap at your feet, stand up at range. Two presses; the trap is still placeable in combat if Feign is resisted."],
+ ["Trap + announce","#showtooltip Freezing Trap\n/cast Freezing Trap\n/p Freezing Trap down at my feet, pull to me","Dungeons: trap and tell the group where it is on one press."]
 ];
 const SHAMAN_MACROS = [
  ["Interrupt shock","#showtooltip Earth Shock\n/stopcasting\n/cast Earth Shock","Stops your own Lightning Bolt and shocks instantly. The most important shaman macro in PvP."],
@@ -766,8 +770,8 @@ const HUNTER_MOUSE = [
  ["Scroll click","Wing Clip + Raptor macro","snare + next swing when they touch you","all"],
  ["Tilt left (F9)","Concussive Shot","the kite button","all"],
  ["Tilt right (F10)","Mongoose Bite (SV) / Scatter Shot (MM) / Intimidation focus (BM)","the proc or control button you cannot be late on","spec"],
- ["DPI up (Num 7)","Freezing Trap","in-combat CC","all"],
- ["DPI down (Num 8)","Frost Trap (Entrapment root)","3 s root under them","all"],
+ ["DPI up (Num 7)","Trap selector macro (Freezing Trap; Shift = Frost Trap; Ctrl = Explosive Trap; Alt = Immolation Trap)","every trap on one button, in combat","all"],
+ ["DPI down (Num 8)","Wing Clip → trap (SV) / Feign Death → Freezing Trap (MM, BM)","the trap play for the spec","spec"],
  ["Paddle + Mouse 4 (F5)","Serpent Sting","first global of every fight","all"],
  ["Paddle + Mouse 5 (F6)","Strider Kick (SV) / Sniper Shot (MM) / Bestial Wrath (BM)","spec signature","spec"],
  ["Paddle + Scroll click (F7)","Deterrence (SV) / Feign Death (MM, BM)","panic button","spec"],
@@ -795,7 +799,7 @@ const SHAMAN_MOUSE = [
 /* Keyboard grid the user asked for: Q E R F C and 1 2 3 4, each plain / Shift / Alt (27 binds), plus Shift+Space = self-buffs. */
 const HUNTER_KEYS = [
  ["1","Multi-Shot","all"],["2","Melee/ranged auto switch macro (SV) / Auto Shot toggle (MM, BM)","spec"],["3","Scorpid Sting","all"],["4","Viper Sting","all"],
- ["Shift+1","Immolation Trap","all"],["Shift+2","Explosive Trap","all"],["Shift+3","Flare","all"],["Shift+4","Hunter's Mark alone","all"],
+ ["Shift+1","Feign Death → Freezing Trap macro","all"],["Shift+2","Trap + announce (dungeons)","all"],["Shift+3","Flare","all"],["Shift+4","Hunter's Mark alone","all"],
  ["Alt+1","Pet attack","BM, leveling"],["Alt+2","Pet follow","BM, leveling"],["Alt+3","Pet passive","BM, leveling"],["Alt+4","Call Pet / Dismiss Pet","all"],
  ["Q","Stop cast → Arcane macro","all"],["E","Feign Death","all"],["R","Counterattack (SV) / Scatter→trap sequence (MM) / Mend-Revive macro (BM)","spec"],["F","Raptor Strike alone (SV) / Rapid Fire alone (MM) / Bestial Wrath alone (BM)","spec"],["C","Scare Beast","all"],
  ["Shift+Q","Disengage","all"],["Shift+E","Deterrence (SV) / Scatter Shot alone (MM) / Intimidation on target (BM)","spec"],["Shift+R","Wing Clip alone","all"],["Shift+F","Track Humanoids ↔ Track Beasts toggle macro","all"],["Shift+C","Eagle Eye","all"],
@@ -963,12 +967,12 @@ const ABIL = {
 };
 /* Requirements for the hunter and shaman macros (paladin macros carry theirs inline). */
 const MACRO_REQ = {
- "Mark + pet attack + auto":["Hunter's Mark"],"Melee / ranged auto switch":["Raptor Strike"],"Wing Clip + Raptor":["Wing Clip"],"Mongoose on proc":["Mongoose Bite"],"Scatter → trap":["Scatter Shot","Freezing Trap"],"Focus stun / pet stun":["Intimidation"],"Burst":["Rapid Fire"],"Aspect toggle":["Aspect of the Hawk"],"Mend Pet / Revive":["Mend Pet"],"Stop cast → Arcane":["Aimed Shot"],
+ "Mark + pet attack + auto":["Hunter's Mark"],"Melee / ranged auto switch":["Raptor Strike"],"Wing Clip + Raptor":["Wing Clip"],"Mongoose on proc":["Mongoose Bite"],"Scatter → trap":["Scatter Shot","Freezing Trap"],"Focus stun / pet stun":["Intimidation"],"Burst":["Rapid Fire"],"Aspect toggle":["Aspect of the Hawk"],"Mend Pet / Revive":["Mend Pet"],"Stop cast → Arcane":["Aimed Shot"],"Trap selector":["Freezing Trap"],"Wing Clip → trap":["Wing Clip","Frost Trap"],"Feign Death → Freezing Trap":["Feign Death","Freezing Trap"],"Trap + announce":["Freezing Trap"],
  "Interrupt shock":["Earth Shock"],"Lightning Mastery burst":["Lightning Mastery","Chain Lightning"],"Stormstrike + swing":["Stormstrike"],"Rage of the Farseer burst":["Rage of the Farseer"],"Mouseover heal":["Healing Wave"],"Nature's Swiftness save":["Nature's Swiftness"],"Nature's Swiftness finisher":["Nature's Swiftness","Chain Lightning"],"Purge mouseover":["Purge"],"Shield toggle":["Lightning Shield"],"Peel totem":["Earthbind"],"Grounding":["Grounding"],"Ghost Wolf escape":["Ghost Wolf"],"Totem set":["Call of the Elements"]
 };
 /* Macros limited to particular builds; anything not listed is class-wide, and macros that use a talent the build does not take are dropped automatically. */
 const MACRO_ONLY = {
- "Melee / ranged auto switch":["hunter-survival"],"Mongoose on proc":["hunter-survival"],"Wing Clip + Raptor":["hunter-survival","hunter-marksmanship","hunter-beastmastery"],"Mend Pet / Revive":["hunter-beastmastery"],
+ "Melee / ranged auto switch":["hunter-survival"],"Mongoose on proc":["hunter-survival"],"Wing Clip → trap":["hunter-survival","hunter-marksmanship","hunter-beastmastery"],"Wing Clip + Raptor":["hunter-survival","hunter-marksmanship","hunter-beastmastery"],"Mend Pet / Revive":["hunter-beastmastery"],
  "Shield toggle":["shaman-elemental","shaman-enhancement"],"Shield toggle (Resto)":["shaman-restoration"],"Mouseover heal":["shaman-restoration","shaman-elemental","shaman-enhancement"],
  "Holy Strike + swing":["paladin-retribution","paladin-protection"],"Stun → doubled Judgement":["paladin-retribution","paladin-holy"],"Flash of Light mouseover":["paladin-holy","paladin-retribution"],"Bubble + bandage":["paladin-retribution"],"Hammer of Wrath execute":["paladin-retribution","paladin-protection"],"Taunt (Judgement of Fury)":["paladin-protection"],"Cleanse mouseover":["paladin-holy","paladin-protection","paladin-retribution"]
 };
