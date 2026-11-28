@@ -62,7 +62,7 @@ button.spec .tag{font-size:.72rem;color:var(--accent);letter-spacing:.06em;text-
 .rail .foot{margin-top:auto;font-size:.78rem;color:var(--muted)}
 
 main{flex:1;min-width:0;padding-block:28px 56px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
-.wrap{max-width:900px}
+.wrap{max-width:1080px}
 .eyebrow{font:600 .75rem var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 h1{font-family:var(--font-display);font-size:clamp(1.6rem,3vw,2.3rem);margin:4px 0 6px;text-wrap:balance;line-height:1.15}
 h1 .split{font-family:var(--font-mono);font-size:.55em;color:var(--accent);margin-left:.4em;vertical-align:middle}
@@ -219,6 +219,7 @@ nav.rail{gap:14px}
 .group h2 small{margin-left:auto;font:400 .7rem var(--font-body);letter-spacing:0;text-transform:none;color:var(--muted)}
 .crest{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;border:1px solid currentColor;background:color-mix(in srgb,currentColor 14%,transparent)}
 .crest svg{width:16px;height:16px} .crest path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crest,button.spec .sg{position:relative;overflow:hidden} .crest img.art,button.spec .sg img.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .group[data-class="hunter"]{--cc:var(--hunter)} .group[data-class="shaman"]{--cc:var(--shaman)} .group[data-class="paladin"]{--cc:var(--paladin)}
 .group h2{color:var(--cc)}
 button.spec{flex-direction:row;align-items:center;gap:10px;padding:8px 10px;border-left:3px solid transparent}
@@ -313,6 +314,18 @@ h2.sec button.mini{margin-left:8px}
 ul.addons{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
 ul.addons li{display:flex;flex-direction:column;gap:3px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 ul.addons li b{color:var(--accent)} ul.addons li span{font-size:.92rem;color:var(--muted)}
+/* segmented tab switch, one line */
+.tabs{display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 0 18px;padding:4px;border:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs .tab{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:7px 12px;border:0;border-radius:999px;font-weight:600;font-size:.85rem;color:var(--muted);white-space:nowrap}
+.tabs .tab svg{width:15px;height:15px;flex:none} .tabs .tab path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs .tab:hover{color:var(--fg);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tabs .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.modes{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel);margin:0 0 14px}
+.modes .tab{border:0;padding:6px 12px;font-size:.85rem}
+@media (max-width:640px){ .tabs .tab{padding:7px 10px} .tabs .tab span{font-size:.8rem} }
+.tabs.compact .tab:not([aria-selected="true"]) span{display:none}
+.tabs.compact .tab:not([aria-selected="true"]){padding:7px 9px}
 @media (max-width:640px){
   table.keys,table.keys tbody,table.keys tr,table.keys td{display:block;width:auto}
   table.keys thead{display:none}
@@ -1611,7 +1624,7 @@ function addonsTab(id){
 }
 
 let tab = 'talents';
-const TABS=[['talents','Talents'],['levelup','Level up'],['gear','Gear'],['compare','Compare'],['buffs','Buffs'],['macros','Macros'],['binds','Keybinds'],['opener','Opener'],['rotation','Rotation'],['addons','Addons'],['tree60','Tree at 60']];
+const TABS=[['talents','Talents','tree'],['levelup','Level up','up'],['gear','Gear','sword'],['compare','Compare','chart'],['buffs','Buffs','star'],['macros','Macros','scroll'],['binds','Keybinds','mouse'],['opener','Opener','flame'],['rotation','Rotation','cycle'],['addons','Addons','puzzle'],['tree60','Tree at 60','list']];
 function render(id){
   const b = BUILDS[id]; if(!b) return;
   current = id; selectedNode = null;
@@ -1630,15 +1643,18 @@ function render(id){
       <span class="sharebar">${shareBtn('spec','Share spec + level')}${shareBtn('build', Object.keys(customFor(id)).length?'Share my build':'Share this build')}</span>
     </div>
     <div class="flash" id="flash" hidden></div>
-    <div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" class="tab" data-tab="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}</div>
+    <div class="tabs" role="tablist">${TABS.map(([k,l,g])=>`<button type="button" role="tab" class="tab" data-tab="${k}" aria-selected="${tab===k}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[g]}"/></svg><span>${l}</span></button>`).join('')}</div>
     <div id="panel"></div>
   `;
+  fitTabs();
   const s = document.getElementById('lvl'), o = document.getElementById('lvlOut');
   s.addEventListener('input', () => { level = +s.value; o.textContent = level; document.getElementById('stats').innerHTML = statsHTML(id, level); wireGearBtn(id); renderPanel(id, true); try{localStorage.setItem('fb-level', level)}catch(e){} });
-  v.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { tab=t.dataset.tab; v.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected', x===t)); renderPanel(id, false); try{localStorage.setItem('fb-tab', tab)}catch(e){} }));
+  v.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { tab=t.dataset.tab; v.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected', x===t)); fitTabs(); renderPanel(id, false); try{localStorage.setItem('fb-tab', tab)}catch(e){} }));
   renderPanel(id, false); wireGearBtn(id);
 
 }
+function fitTabs(){ const t=document.querySelector('.tabs'); if(!t) return; t.classList.remove('compact'); if(t.scrollWidth>t.clientWidth+1) t.classList.add('compact'); const sel=t.querySelector('[aria-selected="true"]'); if(sel) sel.scrollIntoView({block:'nearest',inline:'nearest'}); }
+window.addEventListener('resize', ()=>fitTabs());
 function badge(u, b){ return u===level ? `<span class="pill new">New at ${u}</span>` : (u>level ? `<span class="pill lock">Lvl ${u===Infinity?'—':u}</span>` : ''); }
 function renderPanel(id, fromSlider){
   const b = BUILDS[id], p = document.getElementById('panel'); if(!p) return;
@@ -1748,7 +1764,7 @@ const GLYPH = {
  bolt:"M13 2 L5 13 h6 l-2 9 l8-12 h-6 z", flame:"M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 1 2 3 2 3-4z", drop:"M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12z",
  totem:"M9 4h6v16H9z M7 8h10 M7 13h10 M6 20h12", shield:"M12 3 L20 6 v6c0 5-4 8-8 9-4-1-8-4-8-9V6z", heal:"M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z",
  speed:"M4 7 l6 5-6 5 M11 7 l6 5-6 5", star:"M12 3 l2.5 6 6.5 0.5-5 4 1.5 6.5-5.5-3.5-5.5 3.5 1.5-6.5-5-4 6.5-0.5z", gem:"M12 3 L21 10 12 21 3 10z M3 10h18 M12 3 l-4 7 4 11 4-11z",
- wind:"M3 8h11a3 3 0 1 0-3-3 M3 13h16a3 3 0 1 1-3 3 M3 18h8", claw:"M6 4 l3 16 M12 4 l0 16 M18 4 l-3 16", sword:"M5 19 L17 7 M15 5 l4 4 M8 16 l-3 3 M10 14 l-4 4", hawk:"M3 12 q9-8 18 0 q-5-2-9 4 q-4-6-9-4z", skull:"M12 3a7 7 0 0 0-5 12v3h10v-3a7 7 0 0 0-5-12z M9 11a1.5 1.5 0 1 0 0.1 0 M15 11a1.5 1.5 0 1 0 0.1 0 M10 18v2 M14 18v2"
+ wind:"M3 8h11a3 3 0 1 0-3-3 M3 13h16a3 3 0 1 1-3 3 M3 18h8", chart:"M4 19h16 M6 15l4-5 4 3 5-7", list:"M5 7h14 M5 12h14 M5 17h10", mouse:"M12 3a6 6 0 0 1 6 6v6a6 6 0 0 1-12 0V9a6 6 0 0 1 6-6z M12 3v6", cycle:"M20 12a8 8 0 1 1-3-6 M17 3v4h-4", puzzle:"M9 4h5v3a2 2 0 1 0 2 0V4h4v5h-3a2 2 0 1 0 0 2h3v5h-5v-3a2 2 0 1 0-2 0v3H4v-5h3a2 2 0 1 0 0-2H4V4z", tree:"M12 3v18 M12 9l-5 4 M12 9l5 4 M12 15l-4 3 M12 15l4 3", up:"M12 20V6 M6 12l6-6 6 6", scroll:"M7 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2z M9 9h6 M9 13h6", claw:"M6 4 l3 16 M12 4 l0 16 M18 4 l-3 16", sword:"M5 19 L17 7 M15 5 l4 4 M8 16 l-3 3 M10 14 l-4 4", hawk:"M3 12 q9-8 18 0 q-5-2-9 4 q-4-6-9-4z", skull:"M12 3a7 7 0 0 0-5 12v3h10v-3a7 7 0 0 0-5-12z M9 11a1.5 1.5 0 1 0 0.1 0 M15 11a1.5 1.5 0 1 0 0.1 0 M10 18v2 M14 18v2"
 };
 const ICONOF = {
  "Deadly Aspects":"hawk","Endurance Training":"paw","Focused Fire":"flame","Improved Aspect of the Monkey":"paw","Improved Revive Pet":"heal","Pathfinding":"speed","Bestial Swiftness":"speed","Unleashed Fury":"claw","Summon Hawk":"hawk","Improved Mend Pet":"heal","Ferocity":"claw","Spirit Bond":"heal","Intimidation":"skull","Bestial Discipline":"gem","Frenzy":"claw","Bestial Wrath":"skull",
@@ -1876,16 +1892,19 @@ const CREST = {
 };
 const SPECGLYPH = {"hunter-survival":"claw","hunter-marksmanship":"eye","hunter-beastmastery":"paw","shaman-elemental":"bolt","shaman-enhancement":"wind","shaman-restoration":"drop","paladin-retribution":"sword","paladin-holy":"heal","paladin-protection":"shield"};
 const TREECOL = {Hunter:["#7fb55a","#5fa8ff","#c98c4a"],Shaman:["#ff8c3a","#f0c83c","#4fb8ff"],Paladin:["#f0c83c","#8fa6c4","#e0605a"]};
+const CLASSICON = {Hunter:"classicon_hunter",Shaman:"classicon_shaman",Paladin:"classicon_paladin"};
+const SPECICON = {"hunter-survival":"ability_hunter_swiftstrike","hunter-marksmanship":"ability_marksmanship","hunter-beastmastery":"ability_hunter_beasttaming","shaman-elemental":"spell_nature_lightning","shaman-enhancement":"spell_nature_lightningshield","shaman-restoration":"spell_nature_magicimmunity","paladin-retribution":"spell_holy_auraoflight","paladin-holy":"spell_holy_holybolt","paladin-protection":"spell_holy_devotionaura"};
+function artImg(file){ return ICONS && file ? `<img class="art" src="${ICON_BASE}${file}.jpg" alt="" data-alt="${ICON_BASE2}${file}.jpg" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt='';}else{this.remove();}">` : ''; }
 function buildRail(){
   const box=document.getElementById('groups'); if(!box) return;
   const byClass={}; for(const id in BUILDS){ (byClass[BUILDS[id].cls] ||= []).push(id); }
   box.innerHTML = Object.entries(byClass).map(([cls,ids])=>{
     const trees=TREES[cls].map(t=>t.name);
     return `<div class="group" data-class="${cls.toLowerCase()}">
-      <h2><span class="crest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CREST[cls]}"/></svg></span>${esc(cls)}<small>${ids.length} specs</small></h2>
+      <h2><span class="crest">${artImg(CLASSICON[cls])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CREST[cls]}"/></svg></span>${esc(cls)}<small>${ids.length} specs</small></h2>
       ${ids.map(id=>{ const b=BUILDS[id]; const parts=b.split.split('/').map(s=>+s.trim()); const tot=parts.reduce((a,c)=>a+c,0)||1;
         return `<button class="spec" data-id="${id}" type="button">
-          <span class="sg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[SPECGLYPH[id]]}"/></svg></span>
+          <span class="sg">${artImg(SPECICON[id])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[SPECGLYPH[id]]}"/></svg></span>
           <span class="st"><span class="n">${esc(b.name)}</span>
           <span class="bar" title="${trees.map((t,i)=>t+' '+parts[i]).join(' · ')}">${parts.map((p,i)=>`<i style="flex:${p};background:${TREECOL[cls][i]}" ${p?'':'hidden'}></i>`).join('')}</span>
           <span class="s">${parts.map((p,i)=>`<em style="color:${TREECOL[cls][i]}">${p}</em>`).join('<span class="sl">/</span>')}</span></span>
