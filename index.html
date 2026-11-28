@@ -324,8 +324,12 @@ ul.addons li b{color:var(--accent)} ul.addons li span{font-size:.92rem;color:var
 .modes{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel);margin:0 0 14px}
 .modes .tab{border:0;padding:6px 12px;font-size:.85rem}
 @media (max-width:640px){ .tabs .tab{padding:7px 10px} .tabs .tab span{font-size:.8rem} }
-.tabs.compact .tab:not([aria-selected="true"]) span{display:none}
-.tabs.compact .tab:not([aria-selected="true"]){padding:7px 9px}
+.tabswrap{position:relative}
+.tabs{position:relative}
+.tabs .tab{padding:7px 11px;font-size:.82rem}
+.tabs.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
+.tabs.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.tabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 ul.settings{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
 ul.settings li{display:grid;gap:4px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;align-content:start}
 ul.settings .sh{display:flex;align-items:center;gap:8px;flex-wrap:wrap} ul.settings .sh b{color:var(--accent)}
@@ -1745,7 +1749,9 @@ function render(id){
   renderPanel(id, false); wireGearBtn(id);
 
 }
-function fitTabs(){ const t=document.querySelector('.tabs'); if(!t) return; t.classList.remove('compact'); if(t.scrollWidth>t.clientWidth+1) t.classList.add('compact'); const sel=t.querySelector('[aria-selected="true"]'); if(sel) sel.scrollIntoView({block:'nearest',inline:'nearest'}); }
+function fitTabs(){ const t=document.querySelector('.tabs'); if(!t) return; const over=t.scrollWidth>t.clientWidth+1; t.classList.toggle('scrolls', over); const sel=t.querySelector('[aria-selected="true"]'); if(sel) sel.scrollIntoView({block:'nearest',inline:'center'}); updateFades(t); }
+function updateFades(t){ t.classList.toggle('fade-l', t.scrollLeft>4); t.classList.toggle('fade-r', t.scrollLeft+t.clientWidth<t.scrollWidth-4); }
+document.addEventListener('scroll', e=>{ if(e.target.classList&&e.target.classList.contains('tabs')) updateFades(e.target); }, true);
 window.addEventListener('resize', ()=>fitTabs());
 function badge(u, b){ return u===level ? `<span class="pill new">New at ${u}</span>` : (u>level ? `<span class="pill lock">Lvl ${u===Infinity?'—':u}</span>` : ''); }
 function renderPanel(id, fromSlider){
