@@ -326,6 +326,14 @@ ul.addons li b{color:var(--accent)} ul.addons li span{font-size:.92rem;color:var
 @media (max-width:640px){ .tabs .tab{padding:7px 10px} .tabs .tab span{font-size:.8rem} }
 .tabs.compact .tab:not([aria-selected="true"]) span{display:none}
 .tabs.compact .tab:not([aria-selected="true"]){padding:7px 9px}
+ul.settings{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
+ul.settings li{display:grid;gap:4px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;align-content:start}
+ul.settings .sh{display:flex;align-items:center;gap:8px;flex-wrap:wrap} ul.settings .sh b{color:var(--accent)}
+ul.settings .sp{font-size:.82rem} ul.settings .sw{font-size:.92rem}
+ul.settings code.cmd{font:500 .82rem var(--font-mono);color:var(--c-holy);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-wrap:anywhere}
+ul.settings .copycmd{justify-self:start}
+ul.settings li.unv{opacity:.8}
+pre.cmdblock{margin:8px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font:500 .82rem/1.5 var(--font-mono);color:var(--c-holy);overflow-x:auto}
 @media (max-width:640px){
   table.keys,table.keys tbody,table.keys tr,table.keys td{display:block;width:auto}
   table.keys thead{display:none}
@@ -1623,8 +1631,64 @@ function addonsTab(id){
     <ul class="addons">${ADDONS_CORE.map(([n,w])=>li(n,w)).join('')}</ul>`;
 }
 
+
+/* In-game settings worth changing. Paths are the Classic Era menu (Forever's menu is built on it); console commands are Classic Era CVars. "unverified" = I could not confirm the option exists in Forever's menu. */
+const SETTINGS_CORE = [
+ ["Cooldown numbers on buttons","Interface → ActionBars → Show numbers for cooldowns","/console countdownForCooldowns 1","Reads cooldowns without an addon; OmniCC replaces it if you install that.",""],
+ ["Cast on key down","Interface → Combat → Cast action keybinds on key down","/console ActionButtonUseKeyDown 1","Abilities fire on press instead of release: roughly 50–100 ms earlier on every button.",""],
+ ["Spell queue window","(console only)","/console SpellQueueWindow 400","Lets the next ability queue up to 400 ms before the GCD ends so there is no gap between casts.",""],
+ ["Auto self cast","Interface → Combat → Auto Self Cast","/console autoSelfCast 1","Heals, Blessings and Freedom land on you when you have no friendly target instead of erroring.",""],
+ ["Lock action bars","Interface → ActionBars → Lock ActionBars (pick-up key: Shift)","/console lockActionBars 1","Stops dragging abilities off the bars mid-fight.",""],
+ ["Enemy nameplates always on","Press V (Interface → Names → Unit Nameplates: Enemy)","/console nameplateShowEnemies 1","Targets and cast bars visible at range; PvP without it is guessing.",""],
+ ["Nameplate distance to max","(console only)","/console nameplateMaxDistance 41","Default plates vanish at 20 yd; 41 yd matches hunter and caster range.",""],
+ ["Class colours on nameplates","Interface → Names → Class colours in nameplates","/console ShowClassColorInNameplate 1","Spot the healer and the rogue at a glance.",""],
+ ["Stacking nameplates","Interface → Names → Motion type: Stacking","/console nameplateMotion 1","Plates never overlap in a pack.",""],
+ ["Target of target","Interface → Combat → Target of Target","/console showTargetOfTarget 1","See who the enemy is hitting: peel, taunt or trap accordingly.",""],
+ ["Loss-of-control alerts: full","Interface → Combat → Loss of Control Alerts: Full","/console lossOfControl 1 (menu preferred)","Shows stun/fear/silence with its duration in the middle of the screen.",""],
+ ["Floating combat text","Interface → Combat → Floating Combat Text (damage, healing, energy)","/console floatingCombatTextCombatDamage 1","Your crits and procs appear over the target; confirms Expose Prey, Windfury, Seal of Command visually.",""],
+ ["Raid-style party frames","Interface → Raid Profiles → Use Raid-Style Party Frames","(menu)","Compact frames with debuffs; needed for mouseover macros to be comfortable.",""],
+ ["Auto loot","Interface → Controls → Auto Loot","/console autoLootDefault 1","One click per corpse while leveling.",""],
+ ["Strafe on A and D","Key Bindings → Movement: Strafe Left = A, Strafe Right = D; unbind Turn Left/Right","(key bindings)","Your Q and E are abilities now; keyboard turning is the single biggest PvP handicap.",""],
+ ["Error speech off","Sound → Enable Error Speech: off","/console Sound_EnableErrorSpeech 0","No more \"Out of range!\" voice while you spam a button.",""],
+ ["Screen-edge flash off","(console only)","/console screenEdgeFlash 0","Removes the red flash that hides the edges of the screen when you are hit.",""],
+ ["Camera distance","(console only)","/console cameraDistanceMaxZoomFactor 2.6","Furthest zoom the Classic client allows; see the whole melee around you.",""],
+ ["Action camera off","(console only)","/console ActionCam off","If the client turned it on; it drifts the camera during fights.",""],
+ ["Interact key","Key Bindings → Targeting → Interact With Target (added in Classic Era 1.15)","(key bindings)","Loot, talk and open without a mouse click.","unverified in Forever"],
+ ["Nameplate cast bars","Interface → Names → Show cast bars on nameplates","/console nameplateShowEnemyCastbars 1 (unverified)","Enemy casts over their plate; interrupt or Grounding at the right moment.","unverified in Forever"],
+ ["Swing timer / melee attack bar","Interface → Combat (if Forever added it)","(menu)","If Forever's menu has a melee attack bar, turn it on: Stormstrike, Holy Strike and Raptor Strike are timed around the swing. If not, the WeakAura list has one.","unverified in Forever"]
+];
+const SETTINGS_CLASS = {
+ Hunter:[
+  ["Do not stop Auto Shot when you use an ability","(console only)","/console stopAutoAttack 0","Auto Shot keeps firing after Aimed, Multi, Arcane and traps instead of waiting for you to re-start it. The most important hunter setting."],
+  ["Auto attack / Auto Shot on assist","Interface → Combat → Auto Attack/Auto Shot on Assist","/console assistAttack 1","Assisting the tank starts shooting."],
+  ["Pet bar visible and locked","Interface → ActionBars → Lock ActionBars; pet bar shows automatically","(menu)","Pet attack / follow / passive on Alt+1–4 as in the Keybinds tab."],
+  ["Out-of-range colouring","Interface → ActionBars → (buttons turn red out of range: on by default)","(menu)","The 8 yd dead zone and 35/41 yd range show on the buttons; keep it on."],
+  ["Hunter's Mark / tracking on the minimap","Minimap tracking button → the Track you run","(minimap)","Track Humanoids in PvP: enemy players on the minimap; Improved Tracking only works on the tracked type."]],
+ Shaman:[
+  ["Totem bar / Call of the Elements sets","Interface → ActionBars → Totem bar (if present in Forever)","(menu)","Forever's Call of the Elements drops a saved set of four; set up the PvP, dungeon and leveling sets from the Buffs tab."],
+  ["Weapon enchant timers","Buff frame shows the imbue with time left (default on)","(menu)","Windfury Weapon and Flametongue expire after 30 min; keep the buff frame visible, Shift+Space refreshes."],
+  ["Auto self cast","Interface → Combat → Auto Self Cast","/console autoSelfCast 1","Healing Wave on yourself with no target; shields always land."],
+  ["Show party buffs / debuffs","Interface → Raid Profiles → Display debuffs","(menu)","Poison/disease visible for Cure Poison / Disease and the cleansing totems."]],
+ Paladin:[
+  ["Auto self cast","Interface → Combat → Auto Self Cast","/console autoSelfCast 1","Blessing of Freedom, Divine Shield, Flash of Light on yourself with no target."],
+  ["Show buff durations","Interface → Buffs and Debuffs → Show buff durations","/console buffDurations 1","Seals (30 s), Blessings (5 min), Righteous Fury: see them run out."],
+  ["Raid-style party frames with buffs","Interface → Raid Profiles → Display buffs","(menu)","Who is missing Kings; PallyPower does this better if installed."],
+  ["Swing timer for Holy Strike / Judgement","(see swing timer above)","(menu)","Judge and strike right after a white hit so no swing is delayed."]]
+};
+function settingsTab(id){
+  const b=BUILDS[id];
+  const row=([n,path,cmd,why,flag])=>`<li class="${flag?'unv':''}"><div class="sh"><b>${esc(n)}</b>${flag?`<span class="pill lock">${esc(flag)}</span>`:''}</div><div class="sp muted">${esc(path)}</div>${cmd&&!cmd.startsWith('(')?`<code class="cmd">${esc(cmd)}</code><button type="button" class="mini copycmd" data-cmd="${esc(cmd)}">Copy</button>`:''}<div class="sw">${sk(why)}</div></li>`;
+  const cmds=[...SETTINGS_CLASS[b.cls],...SETTINGS_CORE].map(s=>s[2]).filter(c=>c.startsWith('/console')&&!/unverified/.test(c)).map(c=>c.replace(/ \(menu preferred\)/,''));
+  return `<h2 class="sec">Game settings for ${esc(b.cls)} ${shareBtn('tab','Share')}</h2>
+    <p class="lede">Options that are off by default and worth turning on. Menu paths are the Classic Era interface Forever is built on; the console commands can be typed in chat or pasted into a macro. Items marked "unverified in Forever" exist in Classic Era but I could not confirm Forever's menu has them.</p>
+    <div class="card"><div class="mh"><b>All console commands in one paste</b><button type="button" class="mini copycmd" data-cmd="${esc(cmds.join('\n'))}">Copy ${cmds.length} commands</button></div><pre class="cmdblock">${esc(cmds.join('\n'))}</pre><span class="muted">Paste them one line at a time into chat (a macro holds 255 characters, so split into 3–4 macros if you prefer). Settings persist per character.</span></div>
+    <h3 class="sub">${esc(b.cls)}</h3><ul class="settings">${SETTINGS_CLASS[b.cls].map(row).join('')}</ul>
+    <h3 class="sub">Everyone</h3><ul class="settings">${SETTINGS_CORE.map(row).join('')}</ul>`;
+}
+document.addEventListener('click', e=>{ const el=e.target.closest('button.copycmd'); if(el) copyText(el.dataset.cmd,'Copied'); });
+
 let tab = 'talents';
-const TABS=[['talents','Talents','tree'],['levelup','Level up','up'],['gear','Gear','sword'],['compare','Compare','chart'],['buffs','Buffs','star'],['macros','Macros','scroll'],['binds','Keybinds','mouse'],['opener','Opener','flame'],['rotation','Rotation','cycle'],['addons','Addons','puzzle'],['tree60','Tree at 60','list']];
+const TABS=[['talents','Talents','tree'],['levelup','Level up','up'],['gear','Gear','sword'],['compare','Compare','chart'],['buffs','Buffs','star'],['macros','Macros','scroll'],['binds','Keybinds','mouse'],['opener','Opener','flame'],['rotation','Rotation','cycle'],['addons','Addons','puzzle'],['settings','Settings','gem'],['tree60','Tree at 60','list']];
 function render(id){
   const b = BUILDS[id]; if(!b) return;
   current = id; selectedNode = null;
@@ -1679,6 +1743,7 @@ function renderPanel(id, fromSlider){
   if(tab==='gear'){ p.innerHTML=gearTab(id); wireGearBtn(id); return; }
   if(tab==='levelup'){ p.innerHTML=levelUpHTML(id); return; }
   if(tab==='addons'){ p.innerHTML=addonsTab(id); return; }
+  if(tab==='settings'){ p.innerHTML=settingsTab(id); return; }
   if(tab==='compare'){
     p.innerHTML = `<h2 class="sec">${esc(b.cls)} specs by level ${shareBtn('compare','Share')}</h2><p class="lede">Damage specs of ${esc(b.cls)} on their recommended paths, computed by the model at each level with ${gearOverride[gearKey(b.cls,pointsAt(b,level))]?'your':'the assumed'} gear. A custom build from the Talent builder is drawn as an extra line.${b.cls==='Paladin'?' Holy heals and Protection tanks, so only Retribution is ranked on damage.':b.cls==='Shaman'?' Restoration heals, so it is not on the chart.':''}</p>${chartHTML(b.cls)}`;
     return;
