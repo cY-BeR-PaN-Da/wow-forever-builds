@@ -310,6 +310,9 @@ button.mini.danger{border-color:#ff7b7b;color:#ff7b7b} button.mini[aria-pressed=
 button.mini.share{border-color:var(--c-frost);color:var(--c-frost);font-size:.7rem;padding:3px 9px;vertical-align:middle;margin-left:6px}
 button.mini.share:hover{background:color-mix(in srgb,var(--c-frost) 15%,transparent)}
 h2.sec button.mini{margin-left:8px}
+ul.addons{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+ul.addons li{display:flex;flex-direction:column;gap:3px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+ul.addons li b{color:var(--accent)} ul.addons li span{font-size:.92rem;color:var(--muted)}
 @media (max-width:640px){
   table.keys,table.keys tbody,table.keys tr,table.keys td{display:block;width:auto}
   table.keys thead{display:none}
@@ -1561,8 +1564,54 @@ function doShare(kind, el){
 }
 document.addEventListener('click', e=>{ const el=e.target.closest('button[data-share]'); if(el) doShare(el.dataset.share, el); });
 
+
+/* Addons. Forever runs on a new 1.60 client: an addon counts only if it has a Forever (or current Classic Era) build on CurseForge/Wago; the names below are the long-standing Classic ones to look for. */
+const ADDONS_CORE = [
+ ["WeakAuras","Proc, buff, cooldown and stack tracking. Every spec list below is a set of auras to build in it."],
+ ["Details! Damage Meter","Check the model against reality: your DPS per fight, by ability."],
+ ["Plater Nameplates","Enemy cast bars, debuff timers (Serpent Sting, Flame Shock, Judgements) on the target's plate."],
+ ["ClassicCastbars","Enemy cast bars on target and nameplates where the client does not show them."],
+ ["OmniCC","Cooldown numbers on every button."],
+ ["Bartender4 or Dominos","Put the mouse-sent keys (F5–F12, Numpad) on visible bars."],
+ ["Leatrix Plus","Auto-sell, auto-repair, quick quest accept; saves hours while leveling."],
+ ["Questie","Quest objectives on the map; Forever's new zones only if the data was added."],
+ ["BattlegroundTargets","Enemy team list with class and health in battlegrounds: pick the healer."],
+ ["Spy","Alerts when a hostile player is nearby in the open world."],
+ ["TipTac or TinyTooltip","Talent spec and HP on mouseover tooltips."],
+ ["Auctionator","Auction house pricing for consumables and gear."],
+ ["DBM or BigWigs","Boss timers for dungeons and raids."]
+];
+const ADDONS_CLASS = {
+ Hunter:[["Hunter Pet Info / PetAssistant","Pet happiness, loyalty, training points (while you still use a pet)."],["TrapTimer (or a WeakAura)","Trap arm timer and the shared 30 s trap cooldown."],["ThreatClassic2","Threat vs the tank; Feign Death before you pull aggro."],["RangeDisplay","Exact distance to target: 8 yd dead zone and 35/41 yd max range."]],
+ Shaman:[["TotemTimers","Totem durations, Call of the Elements sets, weapon imbue expiry, shield charges."],["ThreatClassic2","Elemental pulls aggro fast; see it coming."],["Decursive (Resto)","One-click Cure Poison / Cure Disease on the raid frames."],["VuhDo or Grid2 (Resto)","Click-to-heal frames with Riptide and Earth Shield tracking."]],
+ Paladin:[["PallyPower","Assign and recast Blessings for the whole group in one place."],["ThreatClassic2","Protection: threat lead; Retribution: Blessing of Salvation is gone in Forever, so watch it."],["Decursive (Holy)","Cleanse on click."],["VuhDo or Grid2 (Holy)","Heal frames with Oath of Light and Light's Vigil tracking."]]
+};
+const WEAKAURAS = {
+ "hunter-survival":[["Expose Prey proc","Buff on you from Expose Prey → big Mongoose Bite icon in the middle of the screen."],["Lacerating bleed on target","Debuff on target, 21 s bar; refresh with the next Mongoose."],["Serpent Sting","Debuff on target with time left; glow under 3 s."],["Trap cooldown","30 s shared cooldown of Freezing/Frost/Immolation/Explosive Trap."],["Counterattack available","Usable-check on Counterattack after a parry."],["Hunter's Mark missing","Target has no Hunter's Mark and is hostile → warning (Expose Prey needs it)."]],
+ "hunter-marksmanship":[["Sniper Shot ready","Cooldown finished + target in range → glow."],["Aimed / Multi shared cooldown","One bar for the shared 6 s."],["Scatter Shot and trap ready","Both off cooldown → show the combo icon."],["Serpent Sting on target","Debuff timer."],["Rapid Fire","Buff duration bar."]],
+ "hunter-beastmastery":[["Bestial Wrath","Pet buff duration bar."],["Frenzy","Pet buff stacks/duration."],["Intimidation ready","Cooldown finished."],["Pet health under 40%","Pet HP → Mend Pet reminder."],["Summon Hawk / Arcane shared cooldown","One bar."]],
+ "shaman-elemental":[["Lightning Mastery","Buff bar while active; cooldown bar while down."],["Flame Shock on target","Debuff timer (21 s with Call of Flame)."],["Elemental Focus clearcast","Buff on you → spend it on Chain Lightning."],["Chain Lightning cooldown","6 s bar; hidden during Mastery."],["Lightning Shield charges","Stack counter, warn at 0."],["Grounding / Earthbind totems","Totem up or cooldown ready."]],
+ "shaman-enhancement":[["Maelstrom Weapon stacks","Stack counter 1–5; 5 = instant Lightning Bolt."],["Stormstrike cooldown + debuff","8 s cooldown and the +20% window on the target."],["Flurry","Buff and remaining swings."],["Rage of the Farseer","Buff / cooldown bar."],["Windfury Weapon expiry","Weapon enchant time left under 5 min."],["Shock cooldown","Shared 5 s shock cooldown."]],
+ "shaman-restoration":[["Riptide on targets","HoT timers on the raid frames or as icons."],["Water Shield charges","Globes left; warn at 0."],["Nature's Swiftness","Cooldown."],["Mana Tide","Cooldown and active bar."],["Earth Shield (if present)","Charges on the target."],["Grounding Totem","Up / cooldown."]],
+ "paladin-retribution":[["Unsealed Wrath stacks","Stack counter 1–3; at 3 play the seal-swap sound."],["Vengeance stacks","1–5 with time left."],["Judgement cooldown","8 s bar."],["Holy Strike cooldown","6 s bar."],["Active Seal","Show which Seal is up; warn if none."],["Hammer of Wrath window","Target under 20% → glow."],["Blessing of Kings missing","On you or party."]],
+ "paladin-holy":[["Infusion of Light proc","Buff → fast Holy Light icon."],["Holy Shock cooldown","10 s; hidden while a Light's Vigil target exists."],["Light's Vigil target","Buff on the marked ally with time left."],["Divine Favor","Cooldown."],["Oath of Light","Which ally has it, time left."],["Templar's Bulwark","Cooldown."]],
+ "paladin-protection":[["Holy Shield charges","Charges left and duration; recast on 0 or expiry."],["Shieldsworn spell-block window","6 s buff after Holy Strike."],["Reckoning charges","Stored extra attacks (buff stacks)."],["Righteous Fury missing","Warn if it drops."],["Judgement of Fury (taunt) cooldown","With the 1 min Swift Judgement as a second bar."],["Templar's Bulwark / Divine Protection","Cooldowns."]]
+};
+function addonsTab(id){
+  const b=BUILDS[id];
+  const li=(n,w)=>`<li><b>${esc(n)}</b><span>${sk(w)}</span></li>`;
+  return `<h2 class="sec">Addons for ${esc(b.name)} ${shareBtn('tab','Share')}</h2>
+    <div class="note"><div class="nh">Check before installing</div><p>Forever runs on a new client. Install only builds that list WoW Forever (or the current Classic Era build) as supported on CurseForge or Wago; an addon last updated for an older client will error on load. Blizzard has not published a Forever-specific addon policy in the dump I have, so the Classic rules are assumed: no automation, one action per press.</p></div>
+    <h3 class="sub">WeakAuras to build for this spec</h3>
+    <ul class="addons">${(WEAKAURAS[id]||[]).map(([n,w])=>li(n,w)).join('')}</ul>
+    <h3 class="sub">${esc(b.cls)} addons</h3>
+    <ul class="addons">${(ADDONS_CLASS[b.cls]||[]).map(([n,w])=>li(n,w)).join('')}</ul>
+    <h3 class="sub">Everyone</h3>
+    <ul class="addons">${ADDONS_CORE.map(([n,w])=>li(n,w)).join('')}</ul>`;
+}
+
 let tab = 'talents';
-const TABS=[['talents','Talents'],['levelup','Level up'],['gear','Gear'],['compare','Compare'],['buffs','Buffs'],['macros','Macros'],['binds','Keybinds'],['opener','Opener'],['rotation','Rotation'],['tree60','Tree at 60']];
+const TABS=[['talents','Talents'],['levelup','Level up'],['gear','Gear'],['compare','Compare'],['buffs','Buffs'],['macros','Macros'],['binds','Keybinds'],['opener','Opener'],['rotation','Rotation'],['addons','Addons'],['tree60','Tree at 60']];
 function render(id){
   const b = BUILDS[id]; if(!b) return;
   current = id; selectedNode = null;
@@ -1613,6 +1662,7 @@ function renderPanel(id, fromSlider){
   }
   if(tab==='gear'){ p.innerHTML=gearTab(id); wireGearBtn(id); return; }
   if(tab==='levelup'){ p.innerHTML=levelUpHTML(id); return; }
+  if(tab==='addons'){ p.innerHTML=addonsTab(id); return; }
   if(tab==='compare'){
     p.innerHTML = `<h2 class="sec">${esc(b.cls)} specs by level ${shareBtn('compare','Share')}</h2><p class="lede">Damage specs of ${esc(b.cls)} on their recommended paths, computed by the model at each level with ${gearOverride[gearKey(b.cls,pointsAt(b,level))]?'your':'the assumed'} gear. A custom build from the Talent builder is drawn as an extra line.${b.cls==='Paladin'?' Holy heals and Protection tanks, so only Retribution is ranked on damage.':b.cls==='Shaman'?' Restoration heals, so it is not on the chart.':''}</p>${chartHTML(b.cls)}`;
     return;
