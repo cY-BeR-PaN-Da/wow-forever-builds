@@ -292,6 +292,8 @@ button.mini.primary{background:var(--accent);color:var(--accent-ink)}
 .changes{margin:0 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .changes .ch{display:flex;align-items:center;gap:10px;margin-bottom:6px} .changes .ch .mini{margin-left:auto}
 .changes ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:150px;overflow:auto}
+.changes ul.diffs{margin:0 0 10px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;max-height:120px;overflow:auto}
+.changes ul.diffs li{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
 .changes li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:.9rem} .changes .nums{margin-left:auto;font-size:.85rem}
 .chg{display:inline-block;font:700 .72rem var(--font-mono);padding:1px 6px;border-radius:4px;border:1px solid currentColor} .chg.up{color:var(--good)} .chg.down{color:#ff7b7b}
 ol.prio{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px;max-width:70ch}
@@ -1303,10 +1305,17 @@ function builderClick(id, name, remove){
   changeLog[id]=changeLog[id].slice(0,30);
   refreshBuilder(id);
 }
+function diffList(id){
+  const b=BUILDS[id], pts=customFor(id), rec=pointsAt(b,level); const out=[]; const names=new Set([...Object.keys(rec),...Object.keys(pts)]);
+  for(const n of names){ const d=(pts[n]||0)-(rec[n]||0); if(d) out.push(`<li>${chip(n)} <span class="muted">${rec[n]||0} → ${pts[n]||0}</span> <em class="${d>0?'up':'down'}">${d>0?'+':''}${d}</em></li>`); }
+  return out;
+}
 function changeLogHTML(id){
-  const log=changeLog[id]||[];
+  const log=changeLog[id]||[]; const diffs=builderMode?diffList(id):[];
   const f=(a,b)=>{ if(!a||!b) return ''; const d=Math.round(b-a); return `${Math.round(a)} → <b>${Math.round(b)}</b> <em class="${d>=0?'up':'down'}">${d>=0?'+':''}${d}</em>`; };
-  return `<div class="changes" id="changes" ${builderMode&&log.length?'':'hidden'}><div class="ch"><b>Change log</b><span class="muted">newest first, was → became</span><button type="button" class="mini" id="clearLog">Clear</button></div>
+  return `<div class="changes" id="changes" ${builderMode&&(log.length||diffs.length)?'':'hidden'}>
+    ${diffs.length?`<div class="ch"><b>Differences vs the recommended path at ${level}</b></div><ul class="diffs">${diffs.join('')}</ul>`:''}
+    <div class="ch"><b>Change log</b><span class="muted">newest first, was → became</span><button type="button" class="mini" id="clearLog">Clear</button></div>
     <ol>${log.map(c=>`<li><span class="chg ${c.d>0?'up':'down'}">${c.d>0?'+1':'−1'}</span> ${chip(c.name)} <span class="muted">${c.rank}/${c.max} · lvl ${c.lvl}</span>${c.before?`<span class="nums">PvP ${f(c.before.pvp,c.after.pvp)} · ${c.lvl<55?'lvl':'dng'} ${f(c.before.pve,c.after.pve)}</span>`:''}</li>`).join('')}</ol></div>`;
 }
 function refreshBuilder(id){ refreshTrees(id); const bb=document.querySelector('.bbar'); if(bb){ bb.outerHTML=builderBar(id); wireBuilder(id); } const ch=document.getElementById('changes'); if(ch){ ch.outerHTML=changeLogHTML(id); wireLog(id); } document.getElementById('stats').innerHTML=statsHTML(id,level); wireGearBtn(id); }
@@ -1322,7 +1331,7 @@ function builderBar(id){
     ${sc?`<div class="bl"><span class="muted">Published build → yours:</span> PvP ${Math.round(rs.pvp)} → <b>${Math.round(sc.pvp)}</b> <em class="${sc.pvp>=rs.pvp?'up':'down'}">${sc.pvp>=rs.pvp?'+':''}${Math.round(sc.pvp-rs.pvp)}</em> · ${level<55?'leveling':'dungeon'} ${Math.round(rs.pve)} → <b>${Math.round(sc.pve)}</b> <em class="${sc.pve>=rs.pve?'up':'down'}">${sc.pve>=rs.pve?'+':''}${Math.round(sc.pve-rs.pve)}</em> · control ${rs.util.toFixed(1)} → <b>${sc.util.toFixed(1)}</b></div>`:`<div class="bl muted">No DPS model for ${esc(b.cls)} yet: changes are recorded, numbers are not.</div>`}
     <div class="bl acts"><button type="button" class="mini ${removeMode?'danger':''}" data-act="remove" aria-pressed="${removeMode}">${removeMode?'Removing points: tap a slot':'Remove mode'}</button><button type="button" class="mini" data-act="load">Load path @${level}</button><button type="button" class="mini" data-act="clear">Clear</button><button type="button" class="mini" data-act="copy">Copy code</button><button type="button" class="mini" data-act="paste">Load code</button><button type="button" class="mini" data-act="suggest">Suggest this build</button></div>
     <div class="bl hint">Tap or click a slot to add a point; right-click, Shift-click or "Remove mode" to take one back. Rules: 5 points per row, prerequisites, ${cap} points at this level.</div>
-    ${diffs.length?`<div class="bl diff"><span class="muted">vs recommended at ${level}:</span> ${diffs.slice(0,8).join(' ')}${diffs.length>8?` <span class="muted">+${diffs.length-8} more</span>`:''}</div>`:(tot?`<div class="bl diff muted">Identical to the recommended path at ${level}.</div>`:'')}
+    <div class="bl diff muted">${diffs.length?`${diffs.length} point${diffs.length>1?'s':''} differ from the recommended path at ${level} (listed under the trees).`:(tot?`Identical to the recommended path at ${level}.`:'')}</div>
     <div class="bl" id="codebox" hidden><input type="text" id="codein" placeholder="paste a build code" aria-label="build code"><button type="button" class="mini" data-act="apply">Apply</button></div>
   </div>`;
 }
