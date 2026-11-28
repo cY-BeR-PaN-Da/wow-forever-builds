@@ -257,7 +257,7 @@ button.spec .s{font:500 .72rem var(--font-mono);color:var(--muted)} button.spec 
 .bbar{display:grid;gap:8px;background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;margin:0 0 14px}
 .bbar .bl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .bbar b{font:600 1.15rem var(--font-mono);color:var(--accent)} .bbar .split em{font:600 .9rem var(--font-mono);font-style:normal} .bbar .hint{font-size:.85rem;color:var(--muted)}
-.bbar .diff{font-size:.92rem} .bbar .diff em,.stat em{font:600 .8rem var(--font-mono);font-style:normal;margin-left:4px} em.up{color:var(--good)} em.down{color:#ff7b7b}
+.bbar .diff{font-size:.92rem;min-height:1.4em} .bbar .diff em,.stat em{font:600 .8rem var(--font-mono);font-style:normal;margin-left:4px} em.up{color:var(--good)} em.down{color:#ff7b7b}
 .bbar input[type=text]{flex:1;min-width:200px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:500 .85rem var(--font-mono)}
 button.mini{all:unset;cursor:pointer;white-space:nowrap;font:600 .74rem var(--font-body);letter-spacing:.04em;padding:5px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent)}
 button.mini:hover{background:color-mix(in srgb,var(--accent) 15%,transparent)} button.mini:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
@@ -1331,7 +1331,7 @@ function builderBar(id){
     ${sc?`<div class="bl"><span class="muted">Published build → yours:</span> PvP ${Math.round(rs.pvp)} → <b>${Math.round(sc.pvp)}</b> <em class="${sc.pvp>=rs.pvp?'up':'down'}">${sc.pvp>=rs.pvp?'+':''}${Math.round(sc.pvp-rs.pvp)}</em> · ${level<55?'leveling':'dungeon'} ${Math.round(rs.pve)} → <b>${Math.round(sc.pve)}</b> <em class="${sc.pve>=rs.pve?'up':'down'}">${sc.pve>=rs.pve?'+':''}${Math.round(sc.pve-rs.pve)}</em> · control ${rs.util.toFixed(1)} → <b>${sc.util.toFixed(1)}</b></div>`:`<div class="bl muted">No DPS model for ${esc(b.cls)} yet: changes are recorded, numbers are not.</div>`}
     <div class="bl acts"><button type="button" class="mini ${removeMode?'danger':''}" data-act="remove" aria-pressed="${removeMode}">${removeMode?'Removing points: tap a slot':'Remove mode'}</button><button type="button" class="mini" data-act="load">Load path @${level}</button><button type="button" class="mini" data-act="clear">Clear</button><button type="button" class="mini" data-act="copy">Copy code</button><button type="button" class="mini" data-act="paste">Load code</button><button type="button" class="mini" data-act="suggest">Suggest this build</button></div>
     <div class="bl hint">Tap or click a slot to add a point; right-click, Shift-click or "Remove mode" to take one back. Rules: 5 points per row, prerequisites, ${cap} points at this level.</div>
-    <div class="bl diff muted">${diffs.length?`${diffs.length} point${diffs.length>1?'s':''} differ from the recommended path at ${level} (listed under the trees).`:(tot?`Identical to the recommended path at ${level}.`:'')}</div>
+    <div class="bl diff muted">${diffs.length?`${diffs.length} point${diffs.length>1?'s':''} differ from the recommended path at ${level} (listed under the trees).`:(tot?`Identical to the recommended path at ${level}.`:'No points placed yet.')}</div>
     <div class="bl" id="codebox" hidden><input type="text" id="codein" placeholder="paste a build code" aria-label="build code"><button type="button" class="mini" data-act="apply">Apply</button></div>
   </div>`;
 }
