@@ -67,7 +67,7 @@ main{flex:1;min-width:0;padding-block:28px 56px;padding-left:max(24px,env(safe-a
 h1{font-family:var(--font-display);font-size:clamp(1.6rem,3vw,2.3rem);margin:4px 0 6px;text-wrap:balance;line-height:1.15}
 h1 .split{font-family:var(--font-mono);font-size:.55em;color:var(--accent);margin-left:.4em;vertical-align:middle}
 .lede{color:var(--muted);max-width:65ch;margin:0 0 20px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .stat b{display:block;font:500 1.3rem var(--font-mono);font-variant-numeric:tabular-nums}
 .stat span{font-size:.78rem;color:var(--muted)}
@@ -183,7 +183,7 @@ ol.opener .when{font:500 .85rem var(--font-mono);color:var(--accent);font-varian
 .macro.first{border-color:var(--accent);grid-column:1/-1}
 button.copy{all:unset;cursor:pointer;font:600 .75rem var(--font-body);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
 button.copy:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-table.keys{min-width:420px}
+table.keys{min-width:0;width:100%} table.keys td.lvl{width:1%;white-space:nowrap;padding-right:14px} table.keys td{vertical-align:middle}
 h3.sub{margin:18px 0 8px;font:600 .8rem var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 td.muted{color:var(--muted);white-space:nowrap}
 /* Multicolour: class tint on headings/tabs, spell-school colours on skill chips, coloured level badges. */
@@ -205,7 +205,7 @@ ol.opener .when{color:var(--c-fire)}
 button.spec .s{color:var(--c-frost)}
 .group[data-class="hunter"] button.spec[aria-current="true"]{border-color:var(--hunter)} .group[data-class="shaman"] button.spec[aria-current="true"]{border-color:var(--shaman)} .group[data-class="paladin"] button.spec[aria-current="true"]{border-color:var(--paladin)}
 .sk{display:inline-flex;align-items:center;gap:4px;font-weight:600;cursor:help;border-bottom:1px dotted currentColor;line-height:1.2;vertical-align:baseline}
-.sk .ci{position:relative;width:18px;height:18px;border-radius:3px;border:1px solid currentColor;background:#1a1511;display:inline-grid;place-items:center;overflow:hidden;flex:none}
+.sk .ci{position:relative;width:18px;height:18px;border-radius:3px;border:1px solid currentColor;background:color-mix(in srgb,currentColor 14%,var(--bg));display:inline-grid;place-items:center;overflow:hidden;flex:none}
 .sk .ci svg{width:12px;height:12px} .sk .ci path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sk .ci img.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .s-nature{color:var(--c-nature)} .s-fire{color:var(--c-fire)} .s-frost{color:var(--c-frost)} .s-holy{color:var(--c-holy)} .s-arcane{color:var(--c-arcane)} .s-shadow{color:var(--c-shadow)} .s-heal{color:var(--c-heal)} .s-phys{color:var(--c-phys)}
@@ -259,11 +259,12 @@ button.spec .s{font:500 .72rem var(--font-mono);color:var(--muted)} button.spec 
 .bbar b{font:600 1.15rem var(--font-mono);color:var(--accent)} .bbar .split em{font:600 .9rem var(--font-mono);font-style:normal} .bbar .hint{font-size:.85rem;color:var(--muted)}
 .bbar .diff{font-size:.92rem} .bbar .diff em,.stat em{font:600 .8rem var(--font-mono);font-style:normal;margin-left:4px} em.up{color:var(--good)} em.down{color:#ff7b7b}
 .bbar input[type=text]{flex:1;min-width:200px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:500 .85rem var(--font-mono)}
-button.mini{all:unset;cursor:pointer;font:600 .74rem var(--font-body);letter-spacing:.04em;padding:5px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent)}
+button.mini{all:unset;cursor:pointer;white-space:nowrap;font:600 .74rem var(--font-body);letter-spacing:.04em;padding:5px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent)}
 button.mini:hover{background:color-mix(in srgb,var(--accent) 15%,transparent)} button.mini:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .slot.addable{cursor:copy}
 .stat em{display:block}
-.stat.gear{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.stat.gear{display:flex;flex-direction:column;gap:6px;align-items:flex-start;justify-content:center}
+.stat.next b{font:600 1rem var(--font-body)} .stat.next .sk{font-size:1rem}
 .gearp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px;display:grid;gap:10px}
 .gearp .gh{display:flex;flex-direction:column;gap:2px} .gearp .gh span{font-size:.85rem}
 .gfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
@@ -288,10 +289,19 @@ td.chk{white-space:nowrap} td.chk input{margin:0 1px;accent-color:var(--accent)}
 button.mini.primary{background:var(--accent);color:var(--accent-ink)}
 .mbtns{display:flex;gap:6px}
 .macro pre[contenteditable]{outline:none;border-style:dashed} .macro pre[contenteditable]:focus{border-color:var(--accent);border-style:solid}
+@media (max-width:640px){
+  table.keys,table.keys tbody,table.keys tr,table.keys td{display:block;width:auto}
+  table.keys thead{display:none}
+  table.keys tr{border-top:1px solid var(--line);padding:8px 10px}
+  table.keys td{border:0;padding:2px 0}
+  table.keys td.lvl{font-size:.78rem;color:var(--c-frost);padding-bottom:2px}
+  table.keys td.muted{font-size:.85rem}
+  td.chk{display:none} th:first-child:empty{display:none} .stat b{font-size:1.15rem}
+}
 @media (max-width:760px){
   .group{flex-direction:row;align-items:center;padding:6px;gap:6px}
-  .group h2{margin:0 4px 0 0} .group h2 small{display:none}
-  .group h2 span.crest+*{display:none}
+  .group h2{margin:0 4px 0 0;font-size:0} .group h2 small{display:none}
+  .group h2 .crest{font-size:1rem}
   button.spec{padding:6px 8px;gap:6px} button.spec .bar,button.spec .s{display:none}
 }
 @media (max-width:760px){
@@ -302,7 +312,6 @@ button.mini.primary{background:var(--accent);color:var(--accent-ink)}
   .brand small{display:none}
   .groups{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
   .group{flex-direction:row;gap:8px}
-  .group h2{display:none}
   button.spec{flex:0 0 auto;padding:8px 10px}
   button.spec .tag{display:none}
   .rail .foot{display:none}
@@ -1481,7 +1490,7 @@ function renderPanel(id, fromSlider){
       <h2 class="sec">${esc(b.name)} binds at level ${level}</h2>
       <p class="lede">This spec only. Greyed rows are abilities you do not have yet in this build (trainer level or talent); bind them when the badge turns "New at". Keys that carry no ability name are always live.</p>
       <h3 class="sub">Razer Basilisk V3 Pro</h3>
-      <div class="tablewrap"><table class="keys"><thead><tr><th>Button</th><th>Bound to</th><th>Why on the mouse</th></tr></thead><tbody>${rowsM}</tbody></table></div>
+      <div class="tablewrap"><table class="keys mouse"><thead><tr><th>Button</th><th>Bound to</th><th>Why on the mouse</th></tr></thead><tbody>${rowsM}</tbody></table></div>
       <h3 class="sub">Synapse setup (once, per profile)</h3>
       <div class="tablewrap"><table class="keys"><thead><tr><th>Button</th><th>Base layer</th><th>With paddle held</th></tr></thead><tbody>${SYNAPSE.map(([k,a,hh])=>`<tr><td class="lvl" style="white-space:normal">${esc(k)}</td><td>${esc(a)}</td><td class="muted" style="white-space:normal">${esc(hh)}</td></tr>`).join('')}</tbody></table></div>
       <p class="lede" style="margin-top:10px">In WoW's keybinding menu, bind each ability to the key the mouse sends (F5–F12, Numpad 4/7/8/9). Scroll up/down stays on camera zoom so Smart-Reel's tactile mode keeps working.</p>
@@ -1616,18 +1625,23 @@ function refreshTrees(id){
   const tl=document.getElementById('treeLvl'); if(tl) tl.textContent=level;
   if(!builderMode) showDetail(id, selectedNode); else { const d=document.getElementById('detail'); if(d) d.hidden=true; }
 }
+function nextTile(b, lvl){
+  const now=boughtAt(b,lvl), nxt=lvl<60?boughtAt(b,lvl+1):null;
+  return `<div class="stat next"><b>${now?chip(now):'—'}</b><span>Buy at ${lvl}${nxt?` · next: ${chip(nxt)}`:' · path complete'}</span></div>`;
+}
 function statsHTML(id, lvl){
   const b = BUILDS[id];
   const rec = pointsAt(b,lvl), r = scoreOf(b.cls, rec, lvl);
-  if(!r) return b.stats.map(([n,l])=>`<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('');
+  const spent = totalPoints(rec);
+  if(!r) return `<div class="stat"><b>${spent}</b><span>Talent points at ${lvl}</span></div>${b.stats.slice(0,2).map(([n,l])=>`<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('')}${nextTile(b,lvl)}<div class="stat gear"><span class="muted">Not in the DPS model yet (${esc(b.cls==='Paladin'?'paladin numbers missing from the dump':'healing is not simulated')})</span></div>`;
   const susLabel = lvl < 55 ? `Leveling DPS @${lvl} (mana-limited)` : `Dungeon DPS @${lvl}`;
   const cu = customFor(id), hasCustom = Object.keys(cu).length>0, c = hasCustom ? scoreOf(b.cls, cu, lvl) : null;
   const delta = (a,bv)=>{ const d=Math.round(a-bv); return `<em class="${d>=0?'up':'down'}">${d>=0?'+':''}${d} yours</em>`; };
-  const rest = b.stats.slice(3).map(([n,l])=>`<div class="stat"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('');
   return `<div class="stat"><b>${Math.round(r.pvp)}</b><span>PvP burst DPS @${lvl}</span>${c?delta(c.pvp,r.pvp):''}</div>
           <div class="stat"><b>${Math.round(r.pve)}</b><span>${susLabel}</span>${c?delta(c.pve,r.pve):''}</div>
-          <div class="stat"><b>${r.util.toFixed(1)}</b><span>PvP control @${lvl}${lvl<35?' (counted from 35)':''}</span>${c?delta(c.util,r.util):''}</div>${rest}
-          <div class="stat gear"><button type="button" class="mini" id="gearBtn">${gearOverride[gearKey(b.cls,rec)]?'Gear: yours':'Gear: assumed pre-raid'}</button><span>${weaponLabel(gearKey(b.cls,rec))}</span></div>`;
+          <div class="stat"><b>${r.util.toFixed(1)}</b><span>PvP control @${lvl}${lvl<35?' (counted from 35)':''}</span>${c?delta(c.util,r.util):''}</div>
+          ${nextTile(b,lvl)}
+          <div class="stat gear"><button type="button" class="mini" id="gearBtn">${gearOverride[gearKey(b.cls,rec)]?'Gear: yours':'Gear: assumed pre-raid'}</button><span>${weaponLabel(gearKey(b.cls,rec))} · ${spent}/51 points</span></div>`;
 }
 function row([a,z,t,rk,why,cap], id){
   const lv = a===z ? `${a}` : `${a}–${z}`; const s=id?boughtSet(id):new Set();
