@@ -277,6 +277,17 @@ button.mini:hover{background:color-mix(in srgb,var(--accent) 15%,transparent)} b
 .legend .lg{display:inline-flex;align-items:center;gap:6px} .legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
 .progress{margin:12px 0;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:.95rem} .progress b{font-family:var(--font-mono);color:var(--accent)}
 td.chk{white-space:nowrap} td.chk input{margin:0 1px;accent-color:var(--accent)}
+/* suggestions */
+#fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;all:unset;position:fixed;cursor:pointer;background:var(--accent);color:var(--accent-ink);font:700 .8rem var(--font-body);letter-spacing:.04em;padding:10px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#fab:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#sugg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.sgbox{background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:10px;padding:16px;width:min(620px,100%);display:grid;gap:10px;max-height:90vh;overflow:auto}
+.sgbox label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}
+.sgbox textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px;font:500 .88rem var(--font-mono);resize:vertical}
+.sgbox .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.85rem}
+button.mini.primary{background:var(--accent);color:var(--accent-ink)}
+.mbtns{display:flex;gap:6px}
+.macro pre[contenteditable]{outline:none;border-style:dashed} .macro pre[contenteditable]:focus{border-color:var(--accent);border-style:solid}
 @media (max-width:760px){
   .group{flex-direction:row;align-items:center;padding:6px;gap:6px}
   .group h2{margin:0 4px 0 0} .group h2 small{display:none}
@@ -1271,7 +1282,7 @@ function builderBar(id){
   return `<div class="bbar">
     <div class="bl"><b>${tot}</b><span>/ ${cap} points at ${level}</span> <span class="split">${split}</span></div>
     ${sc?`<div class="bl"><b>${Math.round(sc.pvp)}</b><span>PvP</span> <b>${Math.round(sc.pve)}</b><span>${level<55?'lvl':'dng'}</span> <span class="muted">path: ${Math.round(rs.pvp)} / ${Math.round(rs.pve)}</span></div>`:`<div class="bl muted">No DPS model for ${esc(b.cls)} yet</div>`}
-    <div class="bl acts"><button type="button" class="mini" data-act="load">Load path @${level}</button><button type="button" class="mini" data-act="clear">Clear</button><button type="button" class="mini" data-act="copy">Copy code</button><button type="button" class="mini" data-act="paste">Load code</button></div>
+    <div class="bl acts"><button type="button" class="mini" data-act="load">Load path @${level}</button><button type="button" class="mini" data-act="clear">Clear</button><button type="button" class="mini" data-act="copy">Copy code</button><button type="button" class="mini" data-act="paste">Load code</button><button type="button" class="mini" data-act="suggest">Suggest this build</button></div>
     <div class="bl hint">Left-click a slot to add a point, right-click or Shift-click to remove. Rules: 5 points per row, prerequisites, ${cap} points at this level.</div>
     ${diffs.length?`<div class="bl diff"><span class="muted">vs recommended at ${level}:</span> ${diffs.join(' ')}</div>`:(tot?`<div class="bl diff muted">Identical to the recommended path at ${level}.</div>`:'')}
     <div class="bl" id="codebox" hidden><input type="text" id="codein" placeholder="paste a build code" aria-label="build code"><button type="button" class="mini" data-act="apply">Apply</button></div>
@@ -1284,6 +1295,7 @@ function wireBuilder(id){
     if(act==='clear'){ delete customBuilds[id]; saveCustom(); }
     if(act==='copy'){ const code=`${id}:${buildCode(b.cls,customFor(id))}`; try{ navigator.clipboard.writeText(code).then(()=>flash('Build code copied: '+code), ()=>flash(code)); }catch(err){ flash(code); } return; }
     if(act==='paste'){ const box=document.getElementById('codebox'); box.hidden=!box.hidden; return; }
+    if(act==='suggest'){ if(!totalPoints(customFor(id))) return flash('Spend some points first.'); suggestBuild(); return; }
     if(act==='apply'){ let v=document.getElementById('codein').value.trim(); if(v.includes(':')) v=v.split(':').pop(); const pts=parseCode(b.cls,v); if(!pts) return flash('Code not valid for this class.'); customBuilds[id]=pts; saveCustom(); }
     refreshBuilder(id); });
 }
@@ -1348,6 +1360,47 @@ function progressHTML(id){
   return `<div class="progress"><b>${n}/51</b> bought${next?` · next: ${chip(next.t)} at level ${next.L}`:' · complete'} <span class="muted">(tick points in the list below as you buy them; saved in this browser)</span></div>`;
 }
 
+
+/* ================= CHANGE SUGGESTIONS (GitHub issues, prefilled) ================= */
+const REPO = "cY-BeR-PaN-Da/wow-forever-builds";
+function issueURL(title, body){ return `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`; }
+function contextLine(){ const b=BUILDS[current]; return `**Spec:** ${b?b.cls+' / '+b.name:'-'} · **Level:** ${level} · **Tab:** ${tab}${builderMode?' (builder)':''} · **Page version:** 1.60.1 model run 28 Nov 2026`; }
+function openSuggest(prefill){
+  const d=document.getElementById('sugg'); d.hidden=false;
+  d.querySelector('#sg-what').value = prefill?.what || '';
+  d.querySelector('#sg-prop').value = prefill?.prop || '';
+  d.querySelector('#sg-why').value = '';
+  d.querySelector('#sg-ctx').textContent = contextLine().replace(/\*\*/g,'');
+  d.querySelector('#sg-what').focus();
+}
+function submitSuggest(){
+  const what=document.getElementById('sg-what').value.trim(), prop=document.getElementById('sg-prop').value.trim(), why=document.getElementById('sg-why').value.trim();
+  if(!what && !prop) return flash('Write what should change first.');
+  const title=`[${BUILDS[current]?BUILDS[current].name:'page'}] ${what.slice(0,60)||'Change suggestion'}`;
+  const body=`${contextLine()}\n\n### What should change\n${what||'-'}\n\n### Proposed version\n\`\`\`\n${prop||'-'}\n\`\`\`\n\n### Why\n${why||'-'}\n\n_Submitted from the Forever Build Paths page._`;
+  const url=issueURL(title, body);
+  const a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove();
+  document.getElementById('sg-link').innerHTML=`If GitHub did not open, <a href="${esc(url)}" target="_blank" rel="noopener">click here</a> (needs a GitHub account; the issue is prefilled, just press Submit).`;
+}
+function suggestMacro(i, name, original){
+  const pre=document.getElementById('m'+i); const edited=pre.textContent;
+  openSuggest({what:`Macro "${name}"`+(edited!==original?': edited version below':': (describe the change)'), prop:(edited!==original?`Original:\n${original}\n\nEdited:\n${edited}`:original)});
+}
+function suggestBuild(){ const b=BUILDS[current]; const code=`${current}:${buildCode(b.cls,customFor(current))}`; openSuggest({what:`Alternative ${b.name} build at level ${level}`, prop:code+`\n\nSplit: ${TREES[b.cls].map(tr=>tr.name+' '+treePoints(b.cls,customFor(current),tr.name)).join(' / ')}`}); }
+(function suggestInit(){
+  const d=document.createElement('div'); d.id='sugg'; d.hidden=true; d.innerHTML=`<div class="sgbox" role="dialog" aria-label="Suggest a change">
+    <div class="mh"><b>Suggest a change</b><button type="button" class="mini" id="sg-close">Close</button></div>
+    <div class="muted" id="sg-ctx"></div>
+    <label>What should change<textarea id="sg-what" rows="2" placeholder="e.g. Put Surefooted before Entrapment; Aimed Shot bonus is 600 on the tooltip; this macro errors"></textarea></label>
+    <label>Proposed version (optional)<textarea id="sg-prop" rows="5" placeholder="paste the edited macro, a build code from the builder, or the corrected text"></textarea></label>
+    <label>Why (optional)<textarea id="sg-why" rows="2" placeholder="tooltip screenshot, log, reasoning"></textarea></label>
+    <div class="acts"><button type="button" class="mini primary" id="sg-send">Submit on GitHub</button><span class="muted">Opens a prefilled issue on ${REPO}; the maintainer reviews and the page updates for everyone.</span></div>
+    <div class="muted" id="sg-link"></div></div>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', e=>{ if(e.target.id==='sg-close'||e.target===d) d.hidden=true; if(e.target.id==='sg-send') submitSuggest(); });
+  const fab=document.createElement('button'); fab.type='button'; fab.id='fab'; fab.textContent='Suggest a change'; fab.addEventListener('click',()=>openSuggest()); document.body.appendChild(fab);
+})();
+
 let tab = 'talents';
 const TABS=[['talents','Talents'],['compare','Compare'],['buffs','Buffs'],['macros','Macros'],['binds','Keybinds'],['opener','Opener'],['rotation','Rotation'],['tree60','Tree at 60']];
 function render(id){
@@ -1400,6 +1453,40 @@ function renderPanel(id, fromSlider){
   }
   if(tab==='compare'){
     p.innerHTML = `<h2 class="sec">${esc(b.cls)} specs by level</h2><p class="lede">Every spec's recommended path, computed by the model at each level with ${gearOverride[gearKey(b.cls,pointsAt(b,level))]?'your':'the assumed'} gear. If you have a custom build on the Talent builder, it is drawn as the extra line.</p>${chartHTML(b.cls)}`;
+    return;
+  }
+  if(tab==='macros'){
+    const all=[["Shift+Space · self-buffs", SELFBUFF[id], "One key for every self-buff of this spec: each press casts the next one in the sequence (all on the GCD); resets after 20 s idle.", SELFBUFF_REQ[id]||[]], ...kit.macros.map(m=>[m[0],m[1],m[2],m[3]||MACRO_REQ[m[0]]||[]])]
+      .map((m,i)=>({i,n:m[0],code:m[1],why:m[2],u:unlockLevel(b,m[3])}))
+      .filter(m=>m.u!==Infinity && (!MACRO_ONLY[m.n] || MACRO_ONLY[m.n].includes(id)));
+    const now=all.filter(m=>m.u<=level), later=all.filter(m=>m.u>level).sort((a,c)=>a.u-c.u);
+    const card=m=>`<div class="card macro${m.i===0?' first':''}${m.u===level?' isnew':''}"><div class="mh"><b>${sk(m.n)} ${badge(m.u)}</b><span class="mbtns"><button class="mini" data-sg="${m.i}" type="button">Suggest edit</button><button class="copy" data-i="${m.i}" type="button">Copy</button></span></div><pre id="m${m.i}" contenteditable="true" spellcheck="false">${esc(m.code)}</pre><span>${sk(m.why)}</span></div>`;
+    p.innerHTML = `
+      <h2 class="sec">Macros you can use at level ${level} <span class="count">${now.length} of ${all.length}</span> <button type="button" class="mini" id="copyAll">Copy all ${now.length}</button></h2>
+      <p class="lede">Macros for this spec only; the code boxes are editable, so fix one in place and press "Suggest edit" to send it. Syntax assumed to match Classic Era. A macro appears once every spell or talent it uses is available in this build at your level; "New at" marks what unlocked this level. ${esc(RACE[b.cls])}</p>
+      <div class="macros">${now.map(card).join('')}</div>
+      ${later.length?`<h3 class="sub">Unlock later</h3><div class="macros later">${later.map(card).join('')}</div>`:''}`;
+    wireCopy(p);
+    p.querySelectorAll('button[data-sg]').forEach(bt=>bt.addEventListener('click',()=>{ const m=all.find(x=>x.i==bt.dataset.sg); suggestMacro(m.i, m.n, m.code); }));
+    const ca=document.getElementById('copyAll'); if(ca) ca.addEventListener('click',()=>{ const txt=now.map(m=>`-- ${m.n}\n${document.getElementById('m'+m.i).textContent}`).join('\n\n'); try{ navigator.clipboard.writeText(txt).then(()=>flash(`${now.length} macros copied; paste into a text file and create them one by one in-game.`), ()=>flash('Clipboard blocked; use the Copy buttons.')); }catch(e){ flash('Clipboard blocked; use the Copy buttons.'); } });
+    return;
+  }
+  if(tab==='binds'){
+    const tag=TAG[id];
+    const mouse=kit.mouse.map(([k,a,w,s])=>[k,resolveBind(a,tag),w,s]).filter(([k,a,w,s])=>a&&specAllows(s,tag));
+    const keys=kit.keys.map(([k,a,s])=>[k,resolveBind(a,tag),s]).filter(([k,a,s])=>a&&specAllows(s,tag));
+    const rowsM=mouse.map(([k,a,w])=>{const u=textUnlock(b,a);return `<tr class="${u>level?'locked':''}${u===level?' isnew':''}"><td class="lvl">${esc(k)}</td><td><b>${sk(a)}</b> ${badge(u)}</td><td class="muted" style="white-space:normal">${esc(w)}</td></tr>`;}).join('');
+    const rowsK=keys.map(([k,a])=>{const u=textUnlock(b,a);return `<tr class="${u>level?'locked':''}${u===level?' isnew':''}"><td class="lvl">${esc(k)}</td><td>${sk(a)} ${badge(u)}</td></tr>`;}).join('');
+    p.innerHTML = `
+      <h2 class="sec">${esc(b.name)} binds at level ${level}</h2>
+      <p class="lede">This spec only. Greyed rows are abilities you do not have yet in this build (trainer level or talent); bind them when the badge turns "New at". Keys that carry no ability name are always live.</p>
+      <h3 class="sub">Razer Basilisk V3 Pro</h3>
+      <div class="tablewrap"><table class="keys"><thead><tr><th>Button</th><th>Bound to</th><th>Why on the mouse</th></tr></thead><tbody>${rowsM}</tbody></table></div>
+      <h3 class="sub">Synapse setup (once, per profile)</h3>
+      <div class="tablewrap"><table class="keys"><thead><tr><th>Button</th><th>Base layer</th><th>With paddle held</th></tr></thead><tbody>${SYNAPSE.map(([k,a,hh])=>`<tr><td class="lvl" style="white-space:normal">${esc(k)}</td><td>${esc(a)}</td><td class="muted" style="white-space:normal">${esc(hh)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="lede" style="margin-top:10px">In WoW's keybinding menu, bind each ability to the key the mouse sends (F5–F12, Numpad 4/7/8/9). Scroll up/down stays on camera zoom so Smart-Reel's tactile mode keeps working.</p>
+      <h3 class="sub">Keyboard: Q E R F C · 1 2 3 4 · plain / Shift / Alt · Shift+Space</h3>
+      <div class="tablewrap"><table class="keys"><thead><tr><th>Key</th><th>Bound to</th></tr></thead><tbody>${rowsK}</tbody></table></div>`;
     return;
   }
   if(tab==='buffs'){
